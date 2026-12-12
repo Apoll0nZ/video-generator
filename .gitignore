@@ -1,0 +1,19 @@
+# Generated output
+out/*
+!out/.gitkeep
+
+# Local assets and data
+assets/*
+!assets/.gitkeep
+data/*
+!data/.gitkeep
+
+# Local environment
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# OS files
+.DS_Store
