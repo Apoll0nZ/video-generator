@@ -99,7 +99,6 @@ def render_scene(scene, assets, audio, output, text_dir):
             period = text_file(text_dir, "intro-period.txt", clean_display_text(scene.get("period", "")))
             vf = (
                 "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,"
-                "drawbox=x=55:y=655:w=1810:h=365:color=0x07121FCC:t=fill,"
                 f"drawtext=fontfile='{FONT}':textfile='{title}':expansion=none:"
                 "fontcolor=white:fontsize=92:borderw=10:bordercolor=black:"
                 "x=95:y=700:box=1:boxcolor=0x8A1FA8DD:boxborderw=22,"
