@@ -52,12 +52,23 @@ def render_scene(scene, assets, audio, output, text_dir):
     images = [assets / image for image in scene.get("images", []) if (assets / image).exists()]
     badge = assets / ("revival.mp4" if scene["kind"] in {"再販", "再入荷"} else "newarrive.mp4")
     bg = assets / "background.jpeg"
-    name_path = text_file(text_dir, f"{scene['id']}-name.txt", scene["name"])
+    all_name_lines = textwrap.wrap(scene["name"], width=18, break_long_words=False,
+                                   replace_whitespace=False)
+    name_lines = all_name_lines[:3]
+    name_text = "\n".join(name_lines)
+    if len(all_name_lines) > 3:
+        name_text += "…"
+    name_path = text_file(text_dir, f"{scene['id']}-name.txt", name_text)
     info = f"価格: {scene['price']:,}円\n発売日: {scene.get('release_date', '')}"
     if scene.get("work_title"):
-        info = f"作品: {scene['work_title']}\n" + info
+        work_lines = textwrap.wrap(scene["work_title"], width=22, break_long_words=False,
+                                   replace_whitespace=False)[:2]
+        info = "作品: " + "\n".join(work_lines) + "\n" + info
     if scene.get("description"):
-        description_lines = textwrap.fill(scene["description"], width=27).splitlines()[:4]
+        description_lines = textwrap.fill(
+            scene["description"], width=27, break_long_words=False,
+            replace_whitespace=False,
+        ).splitlines()[:3]
         info += "\n" + "\n".join(description_lines)
     info_path = text_file(text_dir, f"{scene['id']}-info.txt", info)
     price_path = text_file(text_dir, f"{scene['id']}-price.txt", f"価格: {scene['price']:,}円")
@@ -81,19 +92,20 @@ def render_scene(scene, assets, audio, output, text_dir):
         filters.append("[bg][slides]overlay=40:(H-h)/2[base]")
     else:
         filters.append("[bg]copy[base]")
-    filters.append("[1:v]scale=360:200:force_original_aspect_ratio=decrease[badge]")
-    filters.append("[base][badge]overlay=1520:30[withbadge]")
+    # The section video is intentionally enlarged and sits underneath all text layers.
+    filters.append("[1:v]scale=520:290:force_original_aspect_ratio=decrease[badge]")
+    filters.append("[base][badge]overlay=1370:30[withbadge]")
     filters.append(f"[withbadge]drawtext=fontfile='{FONT}':textfile='{name_path}':expansion=none:"
-                   "fontcolor=white:fontsize=44:borderw=3:bordercolor=black:x=1020:y=275:"
+                   "fontcolor=white:fontsize=40:borderw=3:bordercolor=black:x=1000:y=275:"
                    "box=1:boxcolor=black@0.45:boxborderw=18[name]")
     filters.append(f"[name]drawtext=fontfile='{FONT}':textfile='{price_path}':expansion=none:"
-                   "fontcolor=white:fontsize=58:borderw=4:bordercolor=black:x=1020:y=430:"
+                   "fontcolor=white:fontsize=58:borderw=4:bordercolor=black:x=1000:y=430:"
                    "box=1:boxcolor=black@0.55:boxborderw=18[price]")
     filters.append(f"[price]drawtext=fontfile='{FONT}':textfile='{date_path}':expansion=none:"
-                   "fontcolor=white:fontsize=48:borderw=4:bordercolor=black:x=1020:y=535:"
+                   "fontcolor=white:fontsize=48:borderw=4:bordercolor=black:x=1000:y=535:"
                    "box=1:boxcolor=black@0.55:boxborderw=18[date]")
     filters.append(f"[date]drawtext=fontfile='{FONT}':textfile='{info_path}':expansion=none:"
-                   "fontcolor=white:fontsize=28:borderw=2:bordercolor=black:line_spacing=10:x=1020:y=640:"
+                   "fontcolor=white:fontsize=26:borderw=2:bordercolor=black:line_spacing=8:x=1000:y=650:"
                    "box=1:boxcolor=black@0.45:boxborderw=18[v]")
     command += ["-filter_complex", ";".join(filters), "-map", "[v]", "-map", f"{audio_index}:a:0",
                 "-t", str(duration), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(output)]
