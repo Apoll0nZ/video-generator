@@ -125,12 +125,12 @@ def render_scene(scene, assets, audio, output, text_dir):
         slide_labels = []
         for index in range(len(images)):
             label = f"i{index}"
-            filters.append(f"[{2 + index}:v]scale=870:800:force_original_aspect_ratio=decrease,"
-                           f"pad=870:800:(ow-iw)/2:(oh-ih)/2:color=0x00000000,"
+            filters.append(f"[{2 + index}:v]scale=900:900:force_original_aspect_ratio=decrease,"
+                           f"pad=900:900:(ow-iw)/2:(oh-ih)/2:color=0x00000000,"
                            f"trim=duration={part},setpts=PTS-STARTPTS[{label}]")
             slide_labels.append(f"[{label}]")
         filters.append("".join(slide_labels) + f"concat=n={len(images)}:v=1:a=0[slides]")
-        filters.append("[bg][slides]overlay=40:160[base]")
+        filters.append("[bg][slides]overlay=40:(H-h)/2[base]")
     else:
         filters.append("[bg]copy[base]")
     # The section video is intentionally enlarged and sits underneath all text layers.
