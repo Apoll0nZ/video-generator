@@ -19,6 +19,37 @@ def clean_display_text(value):
     return "".join(char for char in value if char in "\n\t" or ord(char) >= 0x20).strip()
 
 
+def wrap_japanese_caption(value, width=26):
+    """Wrap Japanese captions at clause punctuation without exceeding width."""
+    text = clean_display_text(value).replace("\n", " ")
+    text = " ".join(text.split())
+    lines = []
+    while len(text) > width:
+        window = text[:width + 1]
+        break_at = -1
+        for index, char in enumerate(window):
+            if char in "、。！？；：／　 ":
+                break_at = index + 1
+        if break_at < max(12, width // 2):
+            break_at = width
+        line = text[:break_at].rstrip()
+        rest = text[break_at:].lstrip()
+        # Do not split a short Japanese inflection or word at the boundary.
+        # The caption limit is 26 characters normally, with at most two extra
+        # characters allowed to keep the phrase readable.
+        while len(line) < width + 2 and rest and "ぁ" <= rest[0] <= "ゖ":
+            line += rest[0]
+            rest = rest[1:]
+        if rest and rest[0] in "、。！？；：）》』】〉」』":
+            line += rest[0]
+            rest = rest[1:]
+        lines.append(line)
+        text = rest
+    if text:
+        lines.append(text)
+    return lines
+
+
 def run(command):
     subprocess.run(command, check=True)
 
@@ -101,17 +132,13 @@ def render_scene(scene, assets, audio, output, text_dir):
     info_lines = []
     description_fontsize = 28
     if scene.get("description"):
-        description_lines = textwrap.fill(
-            scene["description"], width=31, break_long_words=False,
-            replace_whitespace=False,
-        ).splitlines()
+        description_lines = wrap_japanese_caption(scene["description"], width=26)
         if len(description_lines) > 4:
-            description_fontsize = 23
+            description_fontsize = 24
         if len(description_lines) > 7:
-            description_fontsize = 19
-        description_lines = description_lines[:9]
-        if len(textwrap.fill(scene["description"], width=31, break_long_words=False,
-                             replace_whitespace=False).splitlines()) > 9:
+            description_fontsize = 20
+        description_lines = description_lines[:10]
+        if len(wrap_japanese_caption(scene["description"], width=26)) > 10:
             description_lines[-1] = description_lines[-1].rstrip("。") + "…"
         info_lines.extend(description_lines)
     command = ["ffmpeg", "-y", "-loop", "1", "-i", str(bg), "-stream_loop", "-1", "-i", str(badge)]
