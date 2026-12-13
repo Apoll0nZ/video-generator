@@ -12,6 +12,13 @@ from pathlib import Path
 FONT = os.environ.get("FONT_FILE", "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc")
 
 
+def clean_display_text(value):
+    """Remove control/replacement glyphs that become visible squares in drawtext."""
+    value = str(value or "")
+    value = value.replace("\ufffd", "").replace("\u25a1", "")
+    return "".join(char for char in value if char in "\n\t" or ord(char) >= 0x20).strip()
+
+
 def run(command):
     subprocess.run(command, check=True)
 
@@ -57,11 +64,18 @@ def render_scene(scene, assets, audio, output, text_dir):
     if kind in {"intro", "outro"}:
         source = assets / ("start.mp4" if kind == "intro" else "ending.mp4")
         if kind == "intro":
-            title = text_file(text_dir, "intro-title.txt", f"{scene.get('title', '')}\n{scene.get('period', '')}")
-            vf = (f"scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,"
-                  f"drawtext=fontfile='{FONT}':textfile='{title}':expansion=none:"
-                  "fontcolor=white:fontsize=64:borderw=4:bordercolor=black:x=80:y=760:"
-                  "line_spacing=16:box=1:boxcolor=black@0.45:boxborderw=24")
+            title = text_file(text_dir, "intro-title.txt", clean_display_text(scene.get("title", "")))
+            period = text_file(text_dir, "intro-period.txt", clean_display_text(scene.get("period", "")))
+            vf = (
+                "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,"
+                "drawbox=x=55:y=655:w=1810:h=365:color=0x07121FCC:t=fill,"
+                f"drawtext=fontfile='{FONT}':textfile='{title}':expansion=none:"
+                "fontcolor=white:fontsize=92:borderw=10:bordercolor=black:"
+                "x=95:y=700:box=1:boxcolor=0x8A1FA8DD:boxborderw=22,"
+                f"drawtext=fontfile='{FONT}':textfile='{period}':expansion=none:"
+                "fontcolor=0xFFD52A:fontsize=76:borderw=9:bordercolor=black:"
+                "x=95:y=850:box=1:boxcolor=0xD53B24DD:boxborderw=18"
+            )
         else:
             vf = "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080"
         run(["ffmpeg", "-y", "-stream_loop", "-1", "-i", str(source), "-i", str(audio),
