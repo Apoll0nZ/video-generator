@@ -118,11 +118,12 @@ def render_scene(scene, assets, audio, output, text_dir):
     images = [assets / image for image in scene.get("images", []) if (assets / image).exists()]
     badge = assets / ("revival.mp4" if scene["kind"] in {"再販", "再入荷"} else "newarrive.mp4")
     bg = assets / "background.jpeg"
-    all_name_lines = textwrap.wrap(scene["name"], width=27, break_long_words=False,
-                                   replace_whitespace=False)
-    name_lines = all_name_lines[:2]
-    if len(all_name_lines) > 2:
-        name_lines[-1] = name_lines[-1].rstrip("。") + "…"
+    # Keep the product title on one line. Very long names are shortened rather
+    # than wrapped, so the header does not grow into a large black block.
+    name_text = clean_display_text(scene["name"])
+    if len(name_text) > 42:
+        name_text = name_text[:41].rstrip() + "…"
+    name_lines = [name_text]
     work_lines = []
     if scene.get("work_title"):
         work_lines = textwrap.wrap(scene["work_title"], width=22, break_long_words=False,
@@ -164,17 +165,16 @@ def render_scene(scene, assets, audio, output, text_dir):
     # remains below the text layers, so the product information stays readable.
     filters.append("[1:v]scale=650:365:force_original_aspect_ratio=decrease,"
                    "colorkey=0xFF00A8:0.28:0.08[badge]")
-    filters.append("[base][badge]overlay=1240:25[withbadge]")
-    # A dedicated top header keeps the product name away from the product image.
-    filters.append("[withbadge]drawbox=x=0:y=0:w=1920:h=135:color=0x071225EE:t=fill[header]")
+    filters.append("[base][badge]overlay=1240:100[withbadge]")
+    # A slim header keeps the product name on one line without a large backdrop.
+    filters.append("[withbadge]drawbox=x=0:y=0:w=1920:h=92:color=0x071225CC:t=fill[header]")
     label = add_text_lines(filters, "header", text_dir, f"{scene['id']}-name",
-                           name_lines, 55, 25, 48, borderw=5, box=False, line_gap=2,
+                           name_lines, 55, 14, 46, borderw=5, box=False, line_gap=2,
                            fontcolor="0xFFD52A", bordercolor="black")
-    filters.append(f"[{label}]drawbox=x=960:y=155:w=925:h=850:color=0x061B2CEB:t=fill[panel]")
-    filters.append("[panel]drawbox=x=980:y=180:w=885:h=145:color=0x2678D9DD:t=fill[titlepanel]")
-    filters.append("[titlepanel]drawbox=x=980:y=355:w=885:h=135:color=0x351016EE:t=fill[pricepanel]")
-    filters.append("[pricepanel]drawbox=x=980:y=510:w=885:h=100:color=0x153A66EE:t=fill[datepanel]")
-    label = add_text_lines(filters, "datepanel", text_dir, f"{scene['id']}-work",
+    # Keep only a compact price strip; remove the former empty blue and black
+    # information backgrounds now that the product title is in the header.
+    filters.append(f"[{label}]drawbox=x=980:y=355:w=885:h=135:color=0x351016EE:t=fill[pricepanel]")
+    label = add_text_lines(filters, "pricepanel", text_dir, f"{scene['id']}-work",
                            work_lines, 1015, 195, 34, borderw=4, box=False, line_gap=4,
                            fontcolor="white", bordercolor="black")
     label = add_text_lines(filters, label, text_dir, f"{scene['id']}-price",
