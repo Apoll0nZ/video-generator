@@ -1,0 +1,67 @@
+name: Build weekly Gunpla video
+
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [gunpla_video]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install media tools and Japanese font
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-cjk
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+      - name: Download video assets from S3
+        env:
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          S3_ASSET_PREFIX: ${{ secrets.S3_ASSET_PREFIX }}
+        run: bash scripts/download_assets.sh
+      - name: Write Lambda payload
+        if: github.event_name == 'repository_dispatch'
+        env:
+          GITHUB_EVENT_PAYLOAD: ${{ toJson(github.event) }}
+        run: python scripts/write_dispatch_payload.py
+      - name: Download product images from S3
+        if: github.event_name == 'repository_dispatch'
+        env:
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          PRODUCT_IMAGE_PREFIX: ${{ secrets.PRODUCT_IMAGE_PREFIX }}
+        run: python scripts/download_product_images.py
+      - name: Build narration-timed render plan
+        if: github.event_name == 'repository_dispatch'
+        run: python -m renderer data/script.json --out out --assets assets --audio data/audio
+      - name: Start VOICEVOX Engine
+        if: github.event_name == 'repository_dispatch'
+        run: |
+          docker run -d --rm --name voicevox -p 50021:50021 voicevox/voicevox_engine:cpu-latest
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:50021/speakers >/dev/null && break; sleep 2; done
+      - name: Generate narration audio
+        if: github.event_name == 'repository_dispatch'
+        run: |
+          python scripts/register_voicevox_dict.py data/script.json
+          python scripts/synthesize_voicevox.py data/script.json
+      - name: Rebuild plan with narration durations and render MP4
+        if: github.event_name == 'repository_dispatch'
+        run: |
+          python -m renderer data/script.json --out out --assets assets --audio data/audio
+          python -m renderer data/script.json --out out --assets assets --audio data/audio --render --video out/video.mp4
+      - name: Upload build outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: gunpla-video-build
+          path: out/

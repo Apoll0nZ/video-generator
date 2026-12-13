@@ -1,0 +1,29 @@
+import json
+import os
+import subprocess
+from pathlib import Path
+
+script_path = Path("data/script.json")
+script = json.loads(script_path.read_text(encoding="utf-8"))
+bucket = os.environ["S3_BUCKET"]
+prefix = os.environ.get("PRODUCT_IMAGE_PREFIX", "")
+asset_dir = Path("assets/products")
+asset_dir.mkdir(parents=True, exist_ok=True)
+
+for section in script.get("sections", []):
+    for item in section.get("items", []):
+        local_images = []
+        for image in item.get("images", []):
+            if image.startswith("s3://"):
+                source = image
+                local = asset_dir / Path(image.split("/", 3)[-1]).name
+            else:
+                key = f"{prefix.rstrip('/')}/{image.lstrip('/')}" if prefix else image
+                source = f"s3://{bucket}/{key}"
+                local = asset_dir / Path(image).name
+            subprocess.run(["aws", "s3", "cp", source, str(local), "--only-show-errors"], check=True)
+            local_images.append(str(local.relative_to("assets")))
+        item["images"] = local_images
+
+script_path.write_text(json.dumps(script, ensure_ascii=False, indent=2), encoding="utf-8")
+print("downloaded product images")
