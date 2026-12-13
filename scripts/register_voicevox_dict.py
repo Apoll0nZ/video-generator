@@ -23,15 +23,19 @@ def add(surface, pronunciation, accent_type=1, word_type="PROPER_NOUN", priority
 def main():
     script = json.loads(Path(os.sys.argv[1]).read_text(encoding="utf-8"))
     words = {}
+    script_surfaces = set()
     for section in script.get("sections", []):
         for item in section.get("items", []):
+            if item.get("name"):
+                script_surfaces.add(item["name"])
             if item.get("reading") and item.get("reading_source") != "fallback":
                 words[item["name"]] = item["reading"]
     csv_path = Path(os.environ.get("BASE_DICTIONARY", "data/base_dictionary.csv"))
     if csv_path.exists():
         with csv_path.open(encoding="utf-8-sig", newline="") as file:
             for row in csv.DictReader(file):
-                words[row["surface"]] = row["pronunciation"]
+                if row.get("surface") in script_surfaces and row.get("pronunciation"):
+                    words[row["surface"]] = row["pronunciation"]
     for surface, pronunciation in words.items():
         try:
             add(surface, pronunciation)
