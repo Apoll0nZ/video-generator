@@ -88,7 +88,7 @@ def build_plan(script: dict, assets: Path, audio_dir: Path) -> dict:
         "duration": duration_seconds(intro_audio), "background": ASSET_NAMES["intro"],
         "title": intro.get("title") or (
             "今週のガンプラ販売情報" if script.get("video_type", "weekly") == "weekly"
-            else "今月のガンプラ販売情報"
+            else f"{int(str(script.get('period_start', '')).split('-')[1])}月のガンプラ販売情報"
         ),
         "period": f"{script.get('period_start', '')}〜{script.get('period_end', '')}",
     })
