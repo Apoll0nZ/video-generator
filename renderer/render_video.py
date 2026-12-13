@@ -46,7 +46,8 @@ def render_scene(scene, assets, audio, output, text_dir):
         run(["ffmpeg", "-y", "-stream_loop", "-1", "-i", str(source), "-i", str(audio),
              "-t", str(duration), "-vf", vf,
              "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-pix_fmt", "yuv420p",
-             "-c:a", "aac", "-shortest", str(output)])
+             "-r", "30", "-fps_mode", "cfr", "-c:a", "aac", "-af", "aresample=async=1:first_pts=0",
+             "-shortest", "-avoid_negative_ts", "make_zero", str(output)])
         return duration
 
     images = [assets / image for image in scene.get("images", []) if (assets / image).exists()]
@@ -108,7 +109,9 @@ def render_scene(scene, assets, audio, output, text_dir):
                    "fontcolor=white:fontsize=26:borderw=2:bordercolor=black:line_spacing=8:x=1000:y=650:"
                    "box=1:boxcolor=black@0.45:boxborderw=18[v]")
     command += ["-filter_complex", ";".join(filters), "-map", "[v]", "-map", f"{audio_index}:a:0",
-                "-t", str(duration), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(output)]
+                "-t", str(duration), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30",
+                "-fps_mode", "cfr", "-c:a", "aac", "-af", "aresample=async=1:first_pts=0",
+                "-avoid_negative_ts", "make_zero", str(output)]
     run(command)
     return duration
 
@@ -132,8 +135,16 @@ def render(plan_path: Path, output: Path):
         concat = temp_path / "concat.txt"
         concat.write_text("\n".join(f"file '{clip}'" for clip in clips), encoding="utf-8")
         silent = temp_path / "silent.mp4"
-        run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat), "-c", "copy", str(silent)])
+        # Do not stream-copy the segments: it preserves incompatible timestamps and
+        # causes drift/freezes at scene boundaries. Re-encode one clean master timeline.
+        run(["ffmpeg", "-y", "-fflags", "+genpts", "-f", "concat", "-safe", "0", "-i", str(concat),
+             "-vf", "fps=30,format=yuv420p", "-af", "aresample=async=1:first_pts=0",
+             "-r", "30", "-fps_mode", "cfr", "-c:v", "libx264", "-c:a", "aac",
+             "-avoid_negative_ts", "make_zero", str(silent)])
         bgm = assets / "bgm.mp3"
         run(["ffmpeg", "-y", "-i", str(silent), "-stream_loop", "-1", "-i", str(bgm),
-             "-filter_complex", "[1:a]volume=0.07[bgm];[0:a][bgm]amix=inputs=2:duration=first:dropout_transition=2[a]",
-             "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-shortest", str(output)])
+             "-filter_complex", "[0:a]aresample=async=1:first_pts=0[narr];"
+             "[1:a]volume=0.07,aresample=async=1:first_pts=0[music];"
+             "[narr][music]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]",
+             "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac",
+             "-avoid_negative_ts", "make_zero", "-shortest", str(output)])
