@@ -88,16 +88,17 @@ def render_scene(scene, assets, audio, output, text_dir):
     images = [assets / image for image in scene.get("images", []) if (assets / image).exists()]
     badge = assets / ("revival.mp4" if scene["kind"] in {"再販", "再入荷"} else "newarrive.mp4")
     bg = assets / "background.jpeg"
-    all_name_lines = textwrap.wrap(scene["name"], width=18, break_long_words=False,
+    all_name_lines = textwrap.wrap(scene["name"], width=27, break_long_words=False,
                                    replace_whitespace=False)
-    name_lines = all_name_lines[:3]
-    if len(all_name_lines) > 3:
-        name_lines[-1] = name_lines[-1] + "…"
-    info_lines = []
+    name_lines = all_name_lines[:2]
+    if len(all_name_lines) > 2:
+        name_lines[-1] = name_lines[-1].rstrip("。") + "…"
+    work_lines = []
     if scene.get("work_title"):
         work_lines = textwrap.wrap(scene["work_title"], width=22, break_long_words=False,
                                    replace_whitespace=False)[:2]
-        info_lines.extend(["作品: " + work_lines[0], *work_lines[1:]])
+        work_lines[0] = "作品: " + work_lines[0]
+    info_lines = []
     description_fontsize = 28
     if scene.get("description"):
         description_lines = textwrap.fill(
@@ -124,12 +125,12 @@ def render_scene(scene, assets, audio, output, text_dir):
         slide_labels = []
         for index in range(len(images)):
             label = f"i{index}"
-            filters.append(f"[{2 + index}:v]scale=900:900:force_original_aspect_ratio=decrease,"
-                           f"pad=900:900:(ow-iw)/2:(oh-ih)/2:color=0x00000000,"
+            filters.append(f"[{2 + index}:v]scale=870:800:force_original_aspect_ratio=decrease,"
+                           f"pad=870:800:(ow-iw)/2:(oh-ih)/2:color=0x00000000,"
                            f"trim=duration={part},setpts=PTS-STARTPTS[{label}]")
             slide_labels.append(f"[{label}]")
         filters.append("".join(slide_labels) + f"concat=n={len(images)}:v=1:a=0[slides]")
-        filters.append("[bg][slides]overlay=40:(H-h)/2[base]")
+        filters.append("[bg][slides]overlay=40:160[base]")
     else:
         filters.append("[bg]copy[base]")
     # The section video is intentionally enlarged and sits underneath all text layers.
@@ -138,21 +139,26 @@ def render_scene(scene, assets, audio, output, text_dir):
     filters.append("[1:v]scale=650:365:force_original_aspect_ratio=decrease,"
                    "colorkey=0xFF00A8:0.28:0.08[badge]")
     filters.append("[base][badge]overlay=1240:25[withbadge]")
-    filters.append("[withbadge]drawbox=x=960:y=245:w=925:h=790:color=0x061B2C99:t=fill[panel]")
-    filters.append("[panel]drawbox=x=960:y=245:w=925:h=145:color=0x092C4FCC:t=fill[titlepanel]")
-    filters.append("[titlepanel]drawbox=x=960:y=405:w=925:h=135:color=0x351016DD:t=fill[pricepanel]")
-    filters.append("[pricepanel]drawbox=x=960:y=555:w=925:h=100:color=0x153A66DD:t=fill[datepanel]")
-    label = add_text_lines(filters, "datepanel", text_dir, f"{scene['id']}-name",
-                           name_lines, 1000, 270, 40, borderw=5, box=False, line_gap=6,
+    # A dedicated top header keeps the product name away from the product image.
+    filters.append("[withbadge]drawbox=x=0:y=0:w=1920:h=135:color=0x071225EE:t=fill[header]")
+    label = add_text_lines(filters, "header", text_dir, f"{scene['id']}-name",
+                           name_lines, 55, 25, 48, borderw=5, box=False, line_gap=2,
+                           fontcolor="0xFFD52A", bordercolor="black")
+    filters.append(f"[{label}]drawbox=x=960:y=155:w=925:h=850:color=0x061B2CEB:t=fill[panel]")
+    filters.append("[panel]drawbox=x=980:y=180:w=885:h=145:color=0x2678D9DD:t=fill[titlepanel]")
+    filters.append("[titlepanel]drawbox=x=980:y=355:w=885:h=135:color=0x351016EE:t=fill[pricepanel]")
+    filters.append("[pricepanel]drawbox=x=980:y=510:w=885:h=100:color=0x153A66EE:t=fill[datepanel]")
+    label = add_text_lines(filters, "datepanel", text_dir, f"{scene['id']}-work",
+                           work_lines, 1015, 195, 34, borderw=4, box=False, line_gap=4,
                            fontcolor="white", bordercolor="black")
     label = add_text_lines(filters, label, text_dir, f"{scene['id']}-price",
-                           [f"価格: {scene['price']:,}円"], 1000, 425, 64, borderw=5, box=False,
+                           [f"価格: {scene['price']:,}円"], 1015, 375, 64, borderw=5, box=False,
                            fontcolor="0xFF3028", bordercolor="white")
     label = add_text_lines(filters, label, text_dir, f"{scene['id']}-date",
-                           [f"発売日: {scene.get('release_date', '')}"], 1000, 575, 46, borderw=4, box=False,
+                           [f"発売日: {scene.get('release_date', '')}"], 1015, 525, 46, borderw=4, box=False,
                            fontcolor="0xFFD52A", bordercolor="black")
     label = add_text_lines(filters, label, text_dir, f"{scene['id']}-info",
-                           info_lines, 1000, 690, description_fontsize, borderw=3, box=False, line_gap=8,
+                           info_lines, 1015, 650, description_fontsize, borderw=3, box=False, line_gap=8,
                            fontcolor="white", bordercolor="black")
     filters.append(f"[{label}]null[v]")
     command += ["-filter_complex", ";".join(filters), "-map", "[v]", "-map", f"{audio_index}:a:0",
