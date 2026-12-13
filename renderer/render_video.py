@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -8,7 +9,7 @@ import textwrap
 from pathlib import Path
 
 
-FONT = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
+FONT = os.environ.get("FONT_FILE", "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc")
 
 
 def run(command):
@@ -28,6 +29,26 @@ def text_file(directory, name, text):
     path = directory / name
     path.write_text(text or "", encoding="utf-8")
     return path
+
+
+def add_text_lines(filters, source_label, text_dir, prefix, lines, x, y, fontsize,
+                   borderw=2, box=True, line_gap=8):
+    """Add one drawtext filter per line to avoid newline glyph/encoding artifacts."""
+    prefix = prefix.replace("-", "_")
+    label = source_label
+    for index, line in enumerate(lines):
+        if not line:
+            continue
+        path = text_file(text_dir, f"{prefix}-{index}.txt", line)
+        next_label = f"{prefix}{index}"
+        box_part = ":box=1:boxcolor=black@0.5:boxborderw=18" if box else ""
+        filters.append(
+            f"[{label}]drawtext=fontfile='{FONT}':textfile='{path}':expansion=none:"
+            f"fontcolor=white:fontsize={fontsize}:borderw={borderw}:bordercolor=black:"
+            f"x={x}:y={y + index * (fontsize + line_gap)}{box_part}[{next_label}]"
+        )
+        label = next_label
+    return label
 
 
 def render_scene(scene, assets, audio, output, text_dir):
@@ -56,15 +77,13 @@ def render_scene(scene, assets, audio, output, text_dir):
     all_name_lines = textwrap.wrap(scene["name"], width=18, break_long_words=False,
                                    replace_whitespace=False)
     name_lines = all_name_lines[:3]
-    name_text = "\n".join(name_lines)
     if len(all_name_lines) > 3:
-        name_text += "…"
-    name_path = text_file(text_dir, f"{scene['id']}-name.txt", name_text)
-    info = ""
+        name_lines[-1] = name_lines[-1] + "…"
+    info_lines = []
     if scene.get("work_title"):
         work_lines = textwrap.wrap(scene["work_title"], width=22, break_long_words=False,
                                    replace_whitespace=False)[:2]
-        info = "作品: " + "\n".join(work_lines)
+        info_lines.extend(["作品: " + work_lines[0], *work_lines[1:]])
     description_fontsize = 28
     if scene.get("description"):
         description_lines = textwrap.fill(
@@ -79,10 +98,7 @@ def render_scene(scene, assets, audio, output, text_dir):
         if len(textwrap.fill(scene["description"], width=31, break_long_words=False,
                              replace_whitespace=False).splitlines()) > 9:
             description_lines[-1] = description_lines[-1].rstrip("。") + "…"
-        info = (info + "\n" if info else "") + "\n".join(description_lines)
-    info_path = text_file(text_dir, f"{scene['id']}-info.txt", info)
-    price_path = text_file(text_dir, f"{scene['id']}-price.txt", f"価格: {scene['price']:,}円")
-    date_path = text_file(text_dir, f"{scene['id']}-date.txt", f"発売日: {scene.get('release_date', '')}")
+        info_lines.extend(description_lines)
     command = ["ffmpeg", "-y", "-loop", "1", "-i", str(bg), "-stream_loop", "-1", "-i", str(badge)]
     for image in images:
         command += ["-loop", "1", "-i", str(image)]
@@ -108,18 +124,15 @@ def render_scene(scene, assets, audio, output, text_dir):
     filters.append("[1:v]scale=650:365:force_original_aspect_ratio=decrease,"
                    "colorkey=0xFF00A8:0.28:0.08[badge]")
     filters.append("[base][badge]overlay=1240:25[withbadge]")
-    filters.append(f"[withbadge]drawtext=fontfile='{FONT}':textfile='{name_path}':expansion=none:"
-                   "fontcolor=white:fontsize=40:borderw=3:bordercolor=black:x=1000:y=285:"
-                   "box=1:boxcolor=black@0.45:boxborderw=18[name]")
-    filters.append(f"[name]drawtext=fontfile='{FONT}':textfile='{price_path}':expansion=none:"
-                   "fontcolor=white:fontsize=58:borderw=4:bordercolor=black:x=1000:y=430:"
-                   "box=1:boxcolor=black@0.55:boxborderw=18[price]")
-    filters.append(f"[price]drawtext=fontfile='{FONT}':textfile='{date_path}':expansion=none:"
-                   "fontcolor=white:fontsize=48:borderw=4:bordercolor=black:x=1000:y=535:"
-                   "box=1:boxcolor=black@0.55:boxborderw=18[date]")
-    filters.append(f"[date]drawtext=fontfile='{FONT}':textfile='{info_path}':expansion=none:"
-                   f"fontcolor=white:fontsize={description_fontsize}:borderw=2:bordercolor=black:line_spacing=8:x=1000:y=650:"
-                   "box=1:boxcolor=black@0.45:boxborderw=18[v]")
+    label = add_text_lines(filters, "withbadge", text_dir, f"{scene['id']}-name",
+                           name_lines, 1000, 285, 40, borderw=3, line_gap=6)
+    label = add_text_lines(filters, label, text_dir, f"{scene['id']}-price",
+                           [f"価格: {scene['price']:,}円"], 1000, 430, 58, borderw=4)
+    label = add_text_lines(filters, label, text_dir, f"{scene['id']}-date",
+                           [f"発売日: {scene.get('release_date', '')}"], 1000, 535, 48, borderw=4)
+    label = add_text_lines(filters, label, text_dir, f"{scene['id']}-info",
+                           info_lines, 1000, 650, description_fontsize, borderw=2, line_gap=8)
+    filters.append(f"[{label}]null[v]")
     command += ["-filter_complex", ";".join(filters), "-map", "[v]", "-map", f"{audio_index}:a:0",
                 "-t", str(duration), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30",
                 "-fps_mode", "cfr", "-c:a", "aac", "-af", "aresample=async=1:first_pts=0",
