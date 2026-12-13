@@ -32,7 +32,7 @@ def text_file(directory, name, text):
 
 
 def add_text_lines(filters, source_label, text_dir, prefix, lines, x, y, fontsize,
-                   borderw=2, box=True, line_gap=8):
+                   borderw=2, box=True, line_gap=8, fontcolor="white", bordercolor="black"):
     """Add one drawtext filter per line to avoid newline glyph/encoding artifacts."""
     prefix = prefix.replace("-", "_")
     label = source_label
@@ -44,7 +44,7 @@ def add_text_lines(filters, source_label, text_dir, prefix, lines, x, y, fontsiz
         box_part = ":box=1:boxcolor=black@0.5:boxborderw=18" if box else ""
         filters.append(
             f"[{label}]drawtext=fontfile='{FONT}':textfile='{path}':expansion=none:"
-            f"fontcolor=white:fontsize={fontsize}:borderw={borderw}:bordercolor=black:"
+            f"fontcolor={fontcolor}:fontsize={fontsize}:borderw={borderw}:bordercolor={bordercolor}:"
             f"x={x}:y={y + index * (fontsize + line_gap)}{box_part}[{next_label}]"
         )
         label = next_label
@@ -124,14 +124,22 @@ def render_scene(scene, assets, audio, output, text_dir):
     filters.append("[1:v]scale=650:365:force_original_aspect_ratio=decrease,"
                    "colorkey=0xFF00A8:0.28:0.08[badge]")
     filters.append("[base][badge]overlay=1240:25[withbadge]")
-    label = add_text_lines(filters, "withbadge", text_dir, f"{scene['id']}-name",
-                           name_lines, 1000, 285, 40, borderw=3, line_gap=6)
+    filters.append("[withbadge]drawbox=x=960:y=245:w=925:h=790:color=0x061B2C99:t=fill[panel]")
+    filters.append("[panel]drawbox=x=960:y=245:w=925:h=145:color=0x092C4FCC:t=fill[titlepanel]")
+    filters.append("[titlepanel]drawbox=x=960:y=405:w=925:h=135:color=0x351016DD:t=fill[pricepanel]")
+    filters.append("[pricepanel]drawbox=x=960:y=555:w=925:h=100:color=0x153A66DD:t=fill[datepanel]")
+    label = add_text_lines(filters, "datepanel", text_dir, f"{scene['id']}-name",
+                           name_lines, 1000, 270, 40, borderw=5, box=False, line_gap=6,
+                           fontcolor="white", bordercolor="black")
     label = add_text_lines(filters, label, text_dir, f"{scene['id']}-price",
-                           [f"価格: {scene['price']:,}円"], 1000, 430, 58, borderw=4)
+                           [f"価格: {scene['price']:,}円"], 1000, 425, 64, borderw=5, box=False,
+                           fontcolor="0xFF3028", bordercolor="white")
     label = add_text_lines(filters, label, text_dir, f"{scene['id']}-date",
-                           [f"発売日: {scene.get('release_date', '')}"], 1000, 535, 48, borderw=4)
+                           [f"発売日: {scene.get('release_date', '')}"], 1000, 575, 46, borderw=4, box=False,
+                           fontcolor="0xFFD52A", bordercolor="black")
     label = add_text_lines(filters, label, text_dir, f"{scene['id']}-info",
-                           info_lines, 1000, 650, description_fontsize, borderw=2, line_gap=8)
+                           info_lines, 1000, 690, description_fontsize, borderw=3, box=False, line_gap=8,
+                           fontcolor="white", bordercolor="black")
     filters.append(f"[{label}]null[v]")
     command += ["-filter_complex", ";".join(filters), "-map", "[v]", "-map", f"{audio_index}:a:0",
                 "-t", str(duration), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30",
