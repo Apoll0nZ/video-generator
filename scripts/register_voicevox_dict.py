@@ -24,6 +24,7 @@ def main():
     script = json.loads(Path(os.sys.argv[1]).read_text(encoding="utf-8"))
     words = {}
     script_surfaces = set()
+    script_text = json.dumps(script, ensure_ascii=False)
     for section in script.get("sections", []):
         for item in section.get("items", []):
             if item.get("name"):
@@ -34,7 +35,8 @@ def main():
     if csv_path.exists():
         with csv_path.open(encoding="utf-8-sig", newline="") as file:
             for row in csv.DictReader(file):
-                if row.get("surface") in script_surfaces and row.get("pronunciation"):
+                if (row.get("surface") in script_surfaces or
+                        row.get("surface") in script_text) and row.get("pronunciation"):
                     words[row["surface"]] = row["pronunciation"]
     for surface, pronunciation in words.items():
         try:
