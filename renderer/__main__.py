@@ -86,6 +86,11 @@ def build_plan(script: dict, assets: Path, audio_dir: Path) -> dict:
     scenes.append({
         "id": "intro", "type": "intro", "audio": str(intro_audio),
         "duration": duration_seconds(intro_audio), "background": ASSET_NAMES["intro"],
+        "title": intro.get("title") or (
+            "今週のガンプラ販売情報" if script.get("video_type", "weekly") == "weekly"
+            else "今月のガンプラ販売情報"
+        ),
+        "period": f"{script.get('period_start', '')}〜{script.get('period_end', '')}",
     })
 
     for section_index, section in enumerate(script["sections"]):
@@ -105,6 +110,7 @@ def build_plan(script: dict, assets: Path, audio_dir: Path) -> dict:
                     if images and duration_seconds(item_audio) else None
                 ),
                 "name": item["name"], "price": item["price"],
+                "work_title": item.get("work_title"),
                 "release_date": section.get("date"),
                 "description": (item.get("description") or {}).get("text"),
             })
@@ -115,7 +121,7 @@ def build_plan(script: dict, assets: Path, audio_dir: Path) -> dict:
         "id": "outro", "type": "outro", "audio": str(outro_audio),
         "duration": duration_seconds(outro_audio), "background": ASSET_NAMES["ending"],
     })
-    return {"schema_version": 1, "bgm": ASSET_NAMES["bgm"], "bgm_volume": 0.035,
+    return {"schema_version": 1, "bgm": ASSET_NAMES["bgm"], "bgm_volume": 0.07,
             "assets_dir": str(assets), "scenes": scenes}
 
 

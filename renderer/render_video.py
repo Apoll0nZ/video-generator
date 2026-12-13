@@ -4,10 +4,11 @@ import json
 import shutil
 import subprocess
 import tempfile
+import textwrap
 from pathlib import Path
 
 
-FONT = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
+FONT = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
 
 
 def run(command):
@@ -34,8 +35,16 @@ def render_scene(scene, assets, audio, output, text_dir):
     kind = scene["type"]
     if kind in {"intro", "outro"}:
         source = assets / ("start.mp4" if kind == "intro" else "ending.mp4")
+        if kind == "intro":
+            title = text_file(text_dir, "intro-title.txt", f"{scene.get('title', '')}\n{scene.get('period', '')}")
+            vf = (f"scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,"
+                  f"drawtext=fontfile='{FONT}':textfile='{title}':expansion=none:"
+                  "fontcolor=white:fontsize=64:borderw=4:bordercolor=black:x=80:y=760:"
+                  "line_spacing=16:box=1:boxcolor=black@0.45:boxborderw=24")
+        else:
+            vf = "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080"
         run(["ffmpeg", "-y", "-stream_loop", "-1", "-i", str(source), "-i", str(audio),
-             "-t", str(duration), "-vf", "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080",
+             "-t", str(duration), "-vf", vf,
              "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-pix_fmt", "yuv420p",
              "-c:a", "aac", "-shortest", str(output)])
         return duration
@@ -45,9 +54,14 @@ def render_scene(scene, assets, audio, output, text_dir):
     bg = assets / "background.jpeg"
     name_path = text_file(text_dir, f"{scene['id']}-name.txt", scene["name"])
     info = f"価格: {scene['price']:,}円\n発売日: {scene.get('release_date', '')}"
+    if scene.get("work_title"):
+        info = f"作品: {scene['work_title']}\n" + info
     if scene.get("description"):
-        info += f"\n{scene['description']}"
+        description_lines = textwrap.fill(scene["description"], width=27).splitlines()[:4]
+        info += "\n" + "\n".join(description_lines)
     info_path = text_file(text_dir, f"{scene['id']}-info.txt", info)
+    price_path = text_file(text_dir, f"{scene['id']}-price.txt", f"価格: {scene['price']:,}円")
+    date_path = text_file(text_dir, f"{scene['id']}-date.txt", f"発売日: {scene.get('release_date', '')}")
     command = ["ffmpeg", "-y", "-loop", "1", "-i", str(bg), "-stream_loop", "-1", "-i", str(badge)]
     for image in images:
         command += ["-loop", "1", "-i", str(image)]
@@ -69,10 +83,18 @@ def render_scene(scene, assets, audio, output, text_dir):
         filters.append("[bg]copy[base]")
     filters.append("[1:v]scale=360:200:force_original_aspect_ratio=decrease[badge]")
     filters.append("[base][badge]overlay=1520:30[withbadge]")
-    filters.append(f"[withbadge]drawtext=fontfile='{FONT}':textfile='{name_path}':"
-                   "fontcolor=white:fontsize=42:x=1020:y=330:box=1:boxcolor=black@0.45:boxborderw=18[name]")
-    filters.append(f"[name]drawtext=fontfile='{FONT}':textfile='{info_path}':"
-                   "fontcolor=white:fontsize=30:line_spacing=12:x=1020:y=500:box=1:boxcolor=black@0.45:boxborderw=18[v]")
+    filters.append(f"[withbadge]drawtext=fontfile='{FONT}':textfile='{name_path}':expansion=none:"
+                   "fontcolor=white:fontsize=44:borderw=3:bordercolor=black:x=1020:y=275:"
+                   "box=1:boxcolor=black@0.45:boxborderw=18[name]")
+    filters.append(f"[name]drawtext=fontfile='{FONT}':textfile='{price_path}':expansion=none:"
+                   "fontcolor=white:fontsize=58:borderw=4:bordercolor=black:x=1020:y=430:"
+                   "box=1:boxcolor=black@0.55:boxborderw=18[price]")
+    filters.append(f"[price]drawtext=fontfile='{FONT}':textfile='{date_path}':expansion=none:"
+                   "fontcolor=white:fontsize=48:borderw=4:bordercolor=black:x=1020:y=535:"
+                   "box=1:boxcolor=black@0.55:boxborderw=18[date]")
+    filters.append(f"[date]drawtext=fontfile='{FONT}':textfile='{info_path}':expansion=none:"
+                   "fontcolor=white:fontsize=28:borderw=2:bordercolor=black:line_spacing=10:x=1020:y=640:"
+                   "box=1:boxcolor=black@0.45:boxborderw=18[v]")
     command += ["-filter_complex", ";".join(filters), "-map", "[v]", "-map", f"{audio_index}:a:0",
                 "-t", str(duration), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(output)]
     run(command)
@@ -101,5 +123,5 @@ def render(plan_path: Path, output: Path):
         run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat), "-c", "copy", str(silent)])
         bgm = assets / "bgm.mp3"
         run(["ffmpeg", "-y", "-i", str(silent), "-stream_loop", "-1", "-i", str(bgm),
-             "-filter_complex", "[1:a]volume=0.035[bgm];[0:a][bgm]amix=inputs=2:duration=first:dropout_transition=2[a]",
+             "-filter_complex", "[1:a]volume=0.07[bgm];[0:a][bgm]amix=inputs=2:duration=first:dropout_transition=2[a]",
              "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-shortest", str(output)])
