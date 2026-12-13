@@ -154,7 +154,11 @@ def render_scene(scene, assets, audio, output, text_dir):
             label = f"i{index}"
             filters.append(f"[{2 + index}:v]scale=900:900:force_original_aspect_ratio=decrease,"
                            f"pad=900:900:(ow-iw)/2:(oh-ih)/2:color=0x00000000,"
-                           f"trim=duration={part},setpts=PTS-STARTPTS[{label}]")
+                           # Source product images can carry different JPEG SAR
+                           # metadata. concat requires every input to have the
+                           # same pixel aspect ratio, even after pad has made
+                           # their dimensions identical.
+                           f"setsar=1,trim=duration={part},setpts=PTS-STARTPTS[{label}]")
             slide_labels.append(f"[{label}]")
         filters.append("".join(slide_labels) + f"concat=n={len(images)}:v=1:a=0[slides]")
         filters.append("[bg][slides]overlay=40:(H-h)/2[base]")
