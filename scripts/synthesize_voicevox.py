@@ -6,8 +6,10 @@ import urllib.request
 from pathlib import Path
 
 BASE = os.environ.get("VOICEVOX_URL", "http://127.0.0.1:50021").rstrip("/")
-SPEAKER = os.environ.get("VOICEVOX_SPEAKER", "13")
+SPEAKER = os.environ.get("VOICEVOX_SPEAKER", "12")
 SPEED = float(os.environ.get("VOICEVOX_SPEED", "1.3"))
+PITCH = float(os.environ.get("VOICEVOX_PITCH", "0.03"))
+INTONATION = float(os.environ.get("VOICEVOX_INTONATION", "1.05"))
 
 
 def synthesize(text, output):
@@ -15,6 +17,8 @@ def synthesize(text, output):
     with urllib.request.urlopen(urllib.request.Request(query_url, method="POST"), timeout=60) as response:
         query = json.loads(response.read().decode("utf-8"))
     query["speedScale"] = SPEED
+    query["pitchScale"] = PITCH
+    query["intonationScale"] = INTONATION
     query = json.dumps(query, ensure_ascii=False).encode("utf-8")
     request = urllib.request.Request(
         f"{BASE}/synthesis?{urllib.parse.urlencode({'speaker': SPEAKER})}",

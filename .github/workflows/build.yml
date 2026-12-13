@@ -53,8 +53,10 @@ jobs:
       - name: Generate narration audio
         if: github.event_name == 'repository_dispatch'
         env:
-          VOICEVOX_SPEAKER: '13'
+          VOICEVOX_SPEAKER: '12'
           VOICEVOX_SPEED: '1.3'
+          VOICEVOX_PITCH: '0.03'
+          VOICEVOX_INTONATION: '1.05'
         run: |
           python scripts/register_voicevox_dict.py data/script.json
           python scripts/synthesize_voicevox.py data/script.json

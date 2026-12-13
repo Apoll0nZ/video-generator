@@ -7,7 +7,7 @@ import urllib.request
 from pathlib import Path
 
 BASE = os.environ.get("VOICEVOX_URL", "http://127.0.0.1:50021").rstrip("/")
-SPEAKER = int(os.environ.get("VOICEVOX_SPEAKER", "13"))
+SPEAKER = int(os.environ.get("VOICEVOX_SPEAKER", "12"))
 
 
 def add(surface, pronunciation, accent_type=1, word_type="PROPER_NOUN", priority=9):
