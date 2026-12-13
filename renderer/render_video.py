@@ -60,17 +60,26 @@ def render_scene(scene, assets, audio, output, text_dir):
     if len(all_name_lines) > 3:
         name_text += "…"
     name_path = text_file(text_dir, f"{scene['id']}-name.txt", name_text)
-    info = f"価格: {scene['price']:,}円\n発売日: {scene.get('release_date', '')}"
+    info = ""
     if scene.get("work_title"):
         work_lines = textwrap.wrap(scene["work_title"], width=22, break_long_words=False,
                                    replace_whitespace=False)[:2]
-        info = "作品: " + "\n".join(work_lines) + "\n" + info
+        info = "作品: " + "\n".join(work_lines)
+    description_fontsize = 28
     if scene.get("description"):
         description_lines = textwrap.fill(
-            scene["description"], width=27, break_long_words=False,
+            scene["description"], width=31, break_long_words=False,
             replace_whitespace=False,
-        ).splitlines()[:3]
-        info += "\n" + "\n".join(description_lines)
+        ).splitlines()
+        if len(description_lines) > 4:
+            description_fontsize = 23
+        if len(description_lines) > 7:
+            description_fontsize = 19
+        description_lines = description_lines[:9]
+        if len(textwrap.fill(scene["description"], width=31, break_long_words=False,
+                             replace_whitespace=False).splitlines()) > 9:
+            description_lines[-1] = description_lines[-1].rstrip("。") + "…"
+        info = (info + "\n" if info else "") + "\n".join(description_lines)
     info_path = text_file(text_dir, f"{scene['id']}-info.txt", info)
     price_path = text_file(text_dir, f"{scene['id']}-price.txt", f"価格: {scene['price']:,}円")
     date_path = text_file(text_dir, f"{scene['id']}-date.txt", f"発売日: {scene.get('release_date', '')}")
@@ -94,10 +103,13 @@ def render_scene(scene, assets, audio, output, text_dir):
     else:
         filters.append("[bg]copy[base]")
     # The section video is intentionally enlarged and sits underneath all text layers.
-    filters.append("[1:v]scale=520:290:force_original_aspect_ratio=decrease[badge]")
-    filters.append("[base][badge]overlay=1370:30[withbadge]")
+    # Both section videos use the same magenta chroma-key treatment. The video
+    # remains below the text layers, so the product information stays readable.
+    filters.append("[1:v]scale=650:365:force_original_aspect_ratio=decrease,"
+                   "colorkey=0xFF00A8:0.28:0.08[badge]")
+    filters.append("[base][badge]overlay=1240:25[withbadge]")
     filters.append(f"[withbadge]drawtext=fontfile='{FONT}':textfile='{name_path}':expansion=none:"
-                   "fontcolor=white:fontsize=40:borderw=3:bordercolor=black:x=1000:y=275:"
+                   "fontcolor=white:fontsize=40:borderw=3:bordercolor=black:x=1000:y=285:"
                    "box=1:boxcolor=black@0.45:boxborderw=18[name]")
     filters.append(f"[name]drawtext=fontfile='{FONT}':textfile='{price_path}':expansion=none:"
                    "fontcolor=white:fontsize=58:borderw=4:bordercolor=black:x=1000:y=430:"
@@ -106,7 +118,7 @@ def render_scene(scene, assets, audio, output, text_dir):
                    "fontcolor=white:fontsize=48:borderw=4:bordercolor=black:x=1000:y=535:"
                    "box=1:boxcolor=black@0.55:boxborderw=18[date]")
     filters.append(f"[date]drawtext=fontfile='{FONT}':textfile='{info_path}':expansion=none:"
-                   "fontcolor=white:fontsize=26:borderw=2:bordercolor=black:line_spacing=8:x=1000:y=650:"
+                   f"fontcolor=white:fontsize={description_fontsize}:borderw=2:bordercolor=black:line_spacing=8:x=1000:y=650:"
                    "box=1:boxcolor=black@0.45:boxborderw=18[v]")
     command += ["-filter_complex", ";".join(filters), "-map", "[v]", "-map", f"{audio_index}:a:0",
                 "-t", str(duration), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30",
