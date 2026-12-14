@@ -191,6 +191,11 @@ def render_scene(scene, assets, audio, output, text_dir):
     label = add_text_lines(filters, label, text_dir, f"{scene['id']}-info",
                            info_lines, 1015, 650, description_fontsize, borderw=3, box=False, line_gap=8,
                            fontcolor="white", bordercolor="black")
+    display_kind = "再販" if scene.get("kind") in {"再販", "再入荷"} else "新商品"
+    filters.append(f"[{label}]drawbox=x=980:y=105:w=360:h=72:color=0x071225EE:t=fill[kindpanel]")
+    label = add_text_lines(filters, "kindpanel", text_dir, f"{scene['id']}-kind",
+                           [display_kind], 1010, 116, 38, borderw=4, box=False,
+                           fontcolor="0xFFD52A", bordercolor="black")
     filters.append(f"[{label}]null[v]")
     command += ["-filter_complex", ";".join(filters), "-map", "[v]", "-map", f"{audio_index}:a:0",
                 "-t", str(duration), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "30",
