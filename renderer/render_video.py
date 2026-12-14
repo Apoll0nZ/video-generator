@@ -9,7 +9,8 @@ import textwrap
 from pathlib import Path
 
 
-FONT = os.environ.get("FONT_FILE", "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc")
+DEFAULT_FONT = Path(__file__).resolve().parents[1] / "fonts" / "keifont.ttf"
+FONT = os.environ.get("FONT_FILE", str(DEFAULT_FONT))
 
 
 def clean_display_text(value):
