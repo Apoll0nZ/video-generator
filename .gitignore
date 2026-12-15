@@ -9,6 +9,7 @@ assets/*
 data/*
 !data/.gitkeep
 !data/base_dictionary.csv
+!data/product_pronunciation_dictionary_complete.csv
 
 # Local environment
 .env
