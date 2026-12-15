@@ -4,6 +4,8 @@ import json
 import os
 from pathlib import Path
 
+from pronunciation import load_dictionary, reading_for, narration, speech_text
+
 
 def main():
     start = os.environ.get("VIDEO_PERIOD_START")
@@ -29,6 +31,7 @@ def main():
             ORDER BY r.release_date, r.kind, p.name, a.asset_id
         """, (start, end))
         rows = cur.fetchall()
+    dictionary = load_dictionary()
     sections = {}
     items_by_id = {}
     for product_id, name, kana, grade, date, kind, price, body, url, image_key in rows:
@@ -36,12 +39,16 @@ def main():
         section = sections.setdefault(key, {"date": str(date), "kind": key[1], "title": f"{date}の{key[1]}", "items": []})
         item = items_by_id.get(product_id)
         if item is None:
-            item = {"product_id": product_id, "name": name, "reading": kana or name, "grade": grade, "price": price or 0, "narration": f"{kana or name}、価格は{price or 0:,}円です。", "caption": name, "images": [], "url": url, "description": {"text": body} if body else None}
+            reading = reading_for(name, kana or name, dictionary)
+            item = {"product_id": product_id, "name": name, "reading": reading, "reading_source": "base_dictionary" if name in dictionary else ("database" if kana else "fallback"), "grade": grade, "price": price or 0, "narration": narration(name, price or 0, body, dictionary), "caption": name, "images": [], "url": url, "description": ({"text": body, "reading": speech_text(body, dictionary)} if body else None)}
             items_by_id[product_id] = item
             section["items"].append(item)
         if image_key and image_key not in item["images"]:
             item["images"].append(image_key)
-    script = {"schema_version": 1, "video_type": video_type, "period_start": start, "period_end": end, "intro": {"narration": f"{start}から{end}までのガンプラ販売情報です。"}, "sections": list(sections.values()), "outro": {"narration": "最後までご覧いただきありがとうございました。"}}
+    restock_count = sum(len(section["items"]) for section in sections.values() if section["kind"] in {"再販", "再入荷"})
+    new_count = sum(len(section["items"]) for section in sections.values() if section["kind"] in {"新商品", "新入荷"})
+    intro = {"narration": f"{start[:4]}年{int(start[5:7])}月{int(start[8:10])}日から、{int(end[5:7])}月{int(end[8:10])}日までのガンプラ販売情報です。再入荷は{restock_count}点、新商品は{new_count}点です。"}
+    script = {"schema_version": 1, "video_type": video_type, "period_start": start, "period_end": end, "intro": intro, "sections": list(sections.values()), "outro": {"narration": "最後までご覧いただきありがとうございました。チャンネル登録もお願いします。"}}
     Path("data").mkdir(exist_ok=True)
     Path("data/script.json").write_text(json.dumps(script, ensure_ascii=False, indent=2), encoding="utf-8")
 

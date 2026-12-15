@@ -31,7 +31,7 @@ def main():
                 script_surfaces.add(item["name"])
             if item.get("reading") and item.get("reading_source") != "fallback":
                 words[item["name"]] = item["reading"]
-    csv_path = Path(os.environ.get("BASE_DICTIONARY", "data/base_dictionary.csv"))
+    csv_path = Path(os.environ.get("BASE_DICTIONARY", "data/product_pronunciation_dictionary_complete.csv"))
     if csv_path.exists():
         with csv_path.open(encoding="utf-8-sig", newline="") as file:
             for row in csv.DictReader(file):
