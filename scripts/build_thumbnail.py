@@ -160,8 +160,6 @@ def make_thumbnail(script: dict, config: dict, root: Path, output: Path, report_
     else:
         upper = f"週刊ガンプラ情報 {start.month}月{start.day}日〜{end.month}月{end.day}日"
         lower = "新商品・再販品まとめ"
-    draw_text(draw, (WIDTH // 2, 48), upper, fit_font(draw, upper, font, 1120, 58))
-    draw_text(draw, (WIDTH // 2, HEIGHT - 42), lower, fit_font(draw, lower, font, 1120, 62))
     failures = []
     selected = None
     selected_source = None
@@ -181,7 +179,9 @@ def make_thumbnail(script: dict, config: dict, root: Path, output: Path, report_
         scale = min(max_w / cropped.width, max_h / cropped.height, 1.0)
         size = (max(1, int(cropped.width * scale)), max(1, int(cropped.height * scale)))
         subject = cropped.resize(size, Image.Resampling.LANCZOS)
-        x, y = (WIDTH - size[0]) // 2, (HEIGHT - size[1]) // 2
+        # Keep the head/body below the upper caption. The feet may reach the
+        # lower caption area by design.
+        x, y = (WIDTH - size[0]) // 2, 100 + (max_h - size[1]) // 2
         shadow = Image.new("RGBA", subject.size, (0, 0, 0, 0))
         shadow.putalpha(subject.getchannel("A").filter(ImageFilter.GaussianBlur(12)))
         shadow_color = Image.new("RGBA", subject.size, (0, 0, 0, 110))
@@ -190,6 +190,10 @@ def make_thumbnail(script: dict, config: dict, root: Path, output: Path, report_
         background.paste(subject, (x, y), subject)
     else:
         failures.append({"reason": "all_candidates_failed"})
+    # Captions are rendered last so they remain in front of the subject.
+    draw = ImageDraw.Draw(background)
+    draw_text(draw, (WIDTH // 2, 48), upper, fit_font(draw, upper, font, 1120, 58))
+    draw_text(draw, (WIDTH // 2, HEIGHT - 42), lower, fit_font(draw, lower, font, 1120, 62))
     output.parent.mkdir(parents=True, exist_ok=True)
     quality = 92
     while quality >= 45:
