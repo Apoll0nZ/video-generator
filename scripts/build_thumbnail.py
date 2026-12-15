@@ -5,6 +5,9 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
+import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -32,12 +35,20 @@ def grade_score(item: dict) -> int:
     return GRADE_PRIORITY.get(grade, 1)
 
 
+GUNPLA_NAME_RE = re.compile(r"^(?:HG(?:UC|CE|AC|BF|BD|EX)?|RG|MG|PG|EG|SD(?:W)?|SDEX|RE/100|FM|FULL MECHANICS|メガサイズ|ENTRY GRADE)\b", re.I)
+
+
+def is_gunpla(item: dict) -> bool:
+    grade = str(item.get("grade") or "").upper().strip()
+    return grade in {"HG", "HGUC", "HGCE", "HGAC", "HGBF", "HGBD", "RG", "MG", "PG", "EG", "SD", "SDW", "SDEX", "RE/100", "FM", "FULL MECHANICS"} or bool(GUNPLA_NAME_RE.match(str(item.get("name") or "").strip()))
+
+
 def candidates(script: dict, pinned: Any) -> list[dict]:
     sections = script.get("sections", [])
     preferred = [s for s in sections if s.get("kind") in {"新商品", "新入荷"}]
     if not preferred:
         preferred = [s for s in sections if s.get("kind") in {"再販", "再入荷"}]
-    items = [item for section in preferred for item in section.get("items", [])]
+    items = [item for section in preferred for item in section.get("items", []) if is_gunpla(item)]
     pinned_text = str(pinned) if pinned not in (None, "") else None
     return sorted(items, key=lambda item: (
         0 if pinned_text and product_id(item) == pinned_text else 1,
@@ -51,7 +62,16 @@ def candidates(script: dict, pinned: Any) -> list[dict]:
 def font_path(config: dict) -> Path:
     configured = Path(str(config.get("font") or ""))
     options = [configured, Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Black.ttc"), Path("/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc"), Path("/System/Library/Fonts/ヒラギノ角ゴシック W8.ttc")]
-    return next((path for path in options if path.exists()), Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"))
+    for path in options:
+        if path.exists():
+            return path
+    fc_match = shutil.which("fc-match")
+    if fc_match:
+        result = subprocess.run([fc_match, "-f", "%{file}", "Noto Sans CJK:style=Black"], capture_output=True, text=True, check=False)
+        matched = Path(result.stdout.strip())
+        if matched.exists():
+            return matched
+    return Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
 
 
 def fit_font(draw: ImageDraw.ImageDraw, text: str, path: Path, max_width: int, start: int = 58) -> ImageFont.FreeTypeFont:
@@ -76,7 +96,7 @@ def image_paths(item: dict, root: Path) -> list[Path]:
 
 def cutout(item: dict, root: Path, cache_dir: Path, config: dict, failures: list[dict]):
     pid = product_id(item)
-    cache = cache_dir / f"{pid}.png"
+    cache = cache_dir / f"{pid}.v2.png"
     if cache.exists():
         try:
             return Image.open(cache).convert("RGBA"), "cache"
@@ -100,7 +120,10 @@ def cutout(item: dict, root: Path, cache_dir: Path, config: dict, failures: list
     try:
         from rembg import remove
         result = remove(source, session=None, alpha_matting=False)
-        rgba = result.convert("RGBA")
+        # rembg supplies the alpha mask, while the original RGB image supplies
+        # the color. Some model/runtime combinations return a black RGB layer.
+        rgba = source.convert("RGBA")
+        rgba.putalpha(result.convert("RGBA").getchannel("A"))
     except Exception as exc:
         failures.append({"product_id": pid, "name": item.get("name"), "reason": "rembg_failed", "detail": str(exc)[:200]})
         return None, None
