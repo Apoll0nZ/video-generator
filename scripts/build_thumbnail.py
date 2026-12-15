@@ -175,11 +175,13 @@ def make_thumbnail(script: dict, config: dict, root: Path, output: Path, report_
         alpha = selected_image.getchannel("A")
         bbox = alpha.getbbox()
         cropped = selected_image.crop(bbox)
-        max_w, max_h = 940, 500
+        # The subject may overlap the upper/lower captions; prioritize a
+        # large, recognizable product image over the previous safe margins.
+        max_w, max_h = 1120, 620
         scale = min(max_w / cropped.width, max_h / cropped.height, 1.0)
         size = (max(1, int(cropped.width * scale)), max(1, int(cropped.height * scale)))
         subject = cropped.resize(size, Image.Resampling.LANCZOS)
-        x, y = (WIDTH - size[0]) // 2, 108 + (max_h - size[1]) // 2
+        x, y = (WIDTH - size[0]) // 2, (HEIGHT - size[1]) // 2
         shadow = Image.new("RGBA", subject.size, (0, 0, 0, 0))
         shadow.putalpha(subject.getchannel("A").filter(ImageFilter.GaussianBlur(12)))
         shadow_color = Image.new("RGBA", subject.size, (0, 0, 0, 110))
