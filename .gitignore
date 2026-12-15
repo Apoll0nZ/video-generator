@@ -5,6 +5,7 @@ out/*
 # Local assets and data
 assets/*
 !assets/.gitkeep
+!assets/thumbnail_bg.png
 data/*
 !data/.gitkeep
 !data/base_dictionary.csv

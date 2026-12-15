@@ -1,0 +1,6 @@
+pinned_product_id: null
+max_bytes: 2097152
+subject_min_short_side: 400
+subject_min_area_ratio: 0.10
+subject_max_area_ratio: 0.95
+font: "/usr/share/fonts/opentype/noto/NotoSansCJK-Black.ttc"

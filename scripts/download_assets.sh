@@ -14,4 +14,5 @@ aws s3 sync "s3://${S3_BUCKET}/${S3_ASSET_PREFIX}/" "$ASSET_DIR/" \
   --include 'newarrive.mp4' \
   --include 'ending.mp4' \
   --include 'background.jpeg' \
+  --include 'thumbnail_bg.png' \
   --only-show-errors

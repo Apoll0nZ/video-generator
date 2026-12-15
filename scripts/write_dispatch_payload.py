@@ -6,6 +6,10 @@ from pathlib import Path
 
 payload = json.loads(os.environ["GITHUB_EVENT_PAYLOAD"])
 client_payload = payload.get("client_payload", {})
+if client_payload.get("schema_version") == 1 and not client_payload.get("script_gzip"):
+    # Lean payloads are resolved from Neon by prepare_video_input.py.
+    print("lean dispatch payload; deferring script creation to Neon")
+    raise SystemExit(0)
 script = client_payload.get("script")
 if script is None and client_payload.get("script_gzip"):
     compressed = base64.b64decode(client_payload["script_gzip"])

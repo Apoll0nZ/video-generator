@@ -1,0 +1,8 @@
+PyYAML>=6.0,<7
+psycopg[binary]>=3.2,<4
+Pillow>=10.0,<12
+rembg>=2.0.60,<3
+onnxruntime>=1.18,<2
+google-api-python-client>=2.150,<3
+google-auth>=2.35,<3
+google-auth-httplib2>=0.2,<1
