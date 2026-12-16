@@ -20,21 +20,23 @@ def main():
         raise SystemExit("psycopg is required to read Neon") from exc
     with psycopg.connect(os.environ["DATABASE_URL"]) as conn, conn.cursor() as cur:
         cur.execute("""
-            SELECT p.product_id, p.name, p.name_kana, p.grade, r.release_date, r.kind, p.list_price,
+            SELECT p.product_id, p.name, p.name_kana, p.grade, r.scheduled_month, r.release_date, r.kind, p.list_price,
                    COALESCE(d.body, ''), COALESCE(al.url, ppu.url, ''), a.s3_key
             FROM releases r JOIN products p ON p.product_id=r.product_id
             LEFT JOIN product_descriptions d ON d.product_id=p.product_id
             LEFT JOIN affiliate_links al ON al.product_id=p.product_id AND al.service='rakuten'
             LEFT JOIN product_page_urls ppu ON ppu.product_id=p.product_id AND ppu.active=true
             LEFT JOIN assets a ON a.product_id=p.product_id AND a.asset_type='product_image' AND a.active=true AND a.s3_key IS NOT NULL
-            WHERE r.release_date BETWEEN %s AND %s AND r.status='scheduled'
-            ORDER BY r.release_date, r.kind, p.name, a.asset_id
-        """, (start, end))
+            WHERE r.status='scheduled'
+              AND ((%s = 'monthly' AND r.scheduled_month = date_trunc('month', %s::date)::date)
+                OR (%s = 'weekly' AND r.release_date BETWEEN %s AND %s))
+            ORDER BY COALESCE(r.release_date, r.scheduled_month), r.kind, p.name, a.asset_id
+        """, (video_type, start, video_type, start, end))
         rows = cur.fetchall()
     dictionary = load_dictionary()
     sections = {}
     items_by_id = {}
-    for product_id, name, kana, grade, date, kind, price, body, url, image_key in rows:
+    for product_id, name, kana, grade, scheduled_month, date, kind, price, body, url, image_key in rows:
         display_kind = "再販" if kind == "restock" else "新商品"
         if video_type == "monthly":
             key = (display_kind,)

@@ -86,19 +86,21 @@ def load_input(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def db_products(conn, start, end):
+def db_products(conn, start, end, video_type="weekly"):
     with conn.cursor() as cur:
         cur.execute("""
-            SELECT p.product_id, p.name, p.jan, p.list_price, r.release_date, r.kind,
+            SELECT p.product_id, p.name, p.jan, p.list_price, r.scheduled_month, r.release_date, r.kind,
                    COALESCE(al.url, ppu.url), p.rakuten_item_code
             FROM releases r JOIN products p ON p.product_id=r.product_id
             LEFT JOIN affiliate_links al ON al.product_id=p.product_id AND al.service='rakuten'
             LEFT JOIN product_page_urls ppu ON ppu.product_id=p.product_id AND ppu.active=true
-            WHERE r.release_date BETWEEN %s AND %s AND r.status='scheduled'
-            ORDER BY r.release_date, r.kind, p.name
-        """, (start, end))
+            WHERE r.status='scheduled'
+              AND ((%s = 'monthly' AND r.scheduled_month = date_trunc('month', %s::date)::date)
+                OR (%s = 'weekly' AND r.release_date BETWEEN %s AND %s))
+            ORDER BY COALESCE(r.release_date, r.scheduled_month), r.kind, p.name
+        """, (video_type, start, video_type, start, end))
         rows = cur.fetchall()
-    return [{"product_id": r[0], "name": r[1], "jan": r[2], "price": r[3], "release_date": str(r[4]), "kind": "再販" if r[5] == "restock" else "新商品", "url": r[6], "item_code": r[7]} for r in rows]
+    return [{"product_id": r[0], "name": r[1], "jan": r[2], "price": r[3], "scheduled_month": str(r[4]), "release_date": str(r[5]) if r[5] else None, "kind": "再販" if r[6] == "restock" else "新商品", "url": r[7], "item_code": r[8]} for r in rows]
 
 
 def build(script, products, config, client, checked_at, *, stock_check_configured=True):
@@ -183,7 +185,7 @@ def main():
         try:
             import psycopg
             with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
-                products = db_products(conn, script["period_start"], script["period_end"])
+                products = db_products(conn, script["period_start"], script["period_end"], script.get("video_type", "weekly"))
         except (KeyError, ImportError):
             raise SystemExit("DATABASE_URL/psycopg is required unless --products-json is supplied")
     rakuten_values = [os.environ.get("RAKUTEN_APPLICATION_ID"), os.environ.get("RAKUTEN_ACCESS_KEY"), os.environ.get("RAKUTEN_AFFILIATE_ID")]
