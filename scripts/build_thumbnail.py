@@ -248,7 +248,7 @@ def make_thumbnail(script: dict, config: dict, root: Path, output: Path, report_
     if script.get("video_type", "weekly") == "monthly":
         upper = "月刊ガンプラ情報"
         date_text = f"{start.year}年{start.month}月"
-        lower = f"新商品・再販品（{start.month}月{start.day}日更新）"
+        lower = "新商品・再販品まとめ"
     else:
         upper = "週刊ガンプラ情報"
         date_text = f"{start.month}月{start.day}日〜{end.month}月{end.day}日"

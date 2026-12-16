@@ -35,8 +35,13 @@ def main():
     sections = {}
     items_by_id = {}
     for product_id, name, kana, grade, date, kind, price, body, url, image_key in rows:
-        key = (str(date), "再販" if kind == "restock" else "新商品")
-        section = sections.setdefault(key, {"date": str(date), "kind": key[1], "title": f"{date}の{key[1]}", "items": []})
+        display_kind = "再販" if kind == "restock" else "新商品"
+        if video_type == "monthly":
+            key = (display_kind,)
+            section = sections.setdefault(key, {"date": start[:7], "kind": display_kind, "title": f"{int(start[5:7])}月の{display_kind}", "items": []})
+        else:
+            key = (str(date), display_kind)
+            section = sections.setdefault(key, {"date": str(date), "kind": display_kind, "title": f"{date}の{display_kind}", "items": []})
         item = items_by_id.get(product_id)
         if item is None:
             reading = reading_for(name, kana or name, dictionary)
@@ -53,7 +58,11 @@ def main():
             item["image_source"] = "noimage"
     restock_count = sum(len(section["items"]) for section in sections.values() if section["kind"] in {"再販", "再入荷"})
     new_count = sum(len(section["items"]) for section in sections.values() if section["kind"] in {"新商品", "新入荷"})
-    intro = {"narration": f"{start[:4]}年{int(start[5:7])}月{int(start[8:10])}日から、{int(end[5:7])}月{int(end[8:10])}日までのガンプラ販売情報です。再入荷は{restock_count}点、新商品は{new_count}点です。"}
+    if video_type == "monthly":
+        intro_text = f"{start[:4]}年{int(start[5:7])}月のガンプラ販売情報です。再入荷は{restock_count}点、新商品は{new_count}点です。"
+    else:
+        intro_text = f"{start[:4]}年{int(start[5:7])}月{int(start[8:10])}日から、{int(end[5:7])}月{int(end[8:10])}日までのガンプラ販売情報です。再入荷は{restock_count}点、新商品は{new_count}点です。"
+    intro = {"narration": intro_text}
     script = {"schema_version": 1, "video_type": video_type, "period_start": start, "period_end": end, "intro": intro, "sections": list(sections.values()), "outro": {"narration": "最後までご覧いただきありがとうございました。チャンネル登録もお願いします。"}}
     Path("data").mkdir(exist_ok=True)
     Path("data/script.json").write_text(json.dumps(script, ensure_ascii=False, indent=2), encoding="utf-8")

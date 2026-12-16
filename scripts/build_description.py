@@ -30,8 +30,18 @@ def clean(value):
     return str(value or "").replace("<", "").replace(">", "").strip()
 
 
-def period_label(start, end):
+def period_label(start, end, video_type="weekly"):
+    if video_type == "monthly":
+        parsed = dt.date.fromisoformat(start)
+        return f"{parsed.year}年{parsed.month}月"
     return f"{dt.date.fromisoformat(start).month}/{dt.date.fromisoformat(start).day}〜{dt.date.fromisoformat(end).month}/{dt.date.fromisoformat(end).day}"
+
+
+def product_period_label(product, script):
+    if script.get("video_type") == "monthly":
+        parsed = dt.date.fromisoformat(script["period_start"])
+        return f"{parsed.year}年{parsed.month}月発売予定"
+    return clean(product.get("release_date"))
 
 
 def checked_at_label(value):
@@ -124,12 +134,12 @@ def build(script, products, config, client, checked_at, *, stock_check_configure
         report["warnings"].append("rakuten_credentials_unconfigured_product_links_omitted")
     start, end = script["period_start"], script["period_end"]
     highlight = (script.get("intro") or {}).get("highlight")
-    title = f"【ガンプラ】{period_label(start, end)}の新商品・再販まとめ"
+    title = f"【ガンプラ】{period_label(start, end, script.get('video_type', 'weekly'))}の新商品・再販まとめ"
     if highlight:
         candidate = f"{title}｜注目は{highlight}"
         title = candidate if len(candidate) <= 100 else title
     fixed_links = "\n".join(f"{x['label']}: {x['url']}" for x in config.get("fixed_links", []))
-    products_text = "\n".join(f"【{p.get('kind', '販売情報')}] {clean(p['name'])}｜{p.get('price', '価格不明'):,}円｜{clean(p.get('release_date'))}\n{p['url']}" for p in accepted)
+    products_text = "\n".join(f"【{p.get('kind', '販売情報')}] {clean(p['name'])}｜{p.get('price', '価格不明'):,}円｜{product_period_label(p, script)}\n{p['url']}" for p in accepted)
     if not products_text:
         products_text = "掲載可能な商品はありません。最新の一覧はブログをご確認ください。"
         report["warnings"].append("no_products_included")
@@ -145,7 +155,7 @@ def build(script, products, config, client, checked_at, *, stock_check_configure
         text = text.replace("{{ " + key + " }}", clean(value))
     max_bytes = int(config.get("max_bytes", 5000))
     for product in accepted:
-        line = f"【{product.get('kind', '販売情報')}] {clean(product['name'])}｜{product.get('price', '価格不明'):,}円｜{clean(product.get('release_date'))}\n{product['url']}\n"
+        line = f"【{product.get('kind', '販売情報')}] {clean(product['name'])}｜{product.get('price', '価格不明'):,}円｜{product_period_label(product, script)}\n{product['url']}\n"
         candidate = text.replace("\n\n■注意事項", "\n" + line + "\n■注意事項")
         if len(candidate.encode()) <= max_bytes:
             text = candidate
