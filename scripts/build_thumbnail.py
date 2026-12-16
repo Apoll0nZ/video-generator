@@ -177,6 +177,9 @@ def draw_text(draw, xy, text, font, anchor="mm", fill="white"):
 
 def generate_ai_background(subject: Image.Image, cache_path: Path, failures: list[dict], config: dict) -> Image.Image | None:
     """Generate a subtitle-free 16:9 background with Nano Banana 3."""
+    if os.environ.get("THUMBNAIL_AI", "false").lower() not in {"1", "true", "yes"}:
+        failures.append({"reason": "ai_thumbnail_disabled", "fallback": "composite_background"})
+        return None
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
         failures.append({"reason": "gemini_api_key_missing", "fallback": "composite_background"})
