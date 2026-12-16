@@ -45,6 +45,12 @@ def main():
             section["items"].append(item)
         if image_key and image_key not in item["images"]:
             item["images"].append(image_key)
+    # Keep products without a downloaded image in the video instead of
+    # silently rendering a blank scene. The placeholder is bundled in assets.
+    for item in items_by_id.values():
+        if not item["images"]:
+            item["images"] = ["noimage.jpeg"]
+            item["image_source"] = "noimage"
     restock_count = sum(len(section["items"]) for section in sections.values() if section["kind"] in {"再販", "再入荷"})
     new_count = sum(len(section["items"]) for section in sections.values() if section["kind"] in {"新商品", "新入荷"})
     intro = {"narration": f"{start[:4]}年{int(start[5:7])}月{int(start[8:10])}日から、{int(end[5:7])}月{int(end[8:10])}日までのガンプラ販売情報です。再入荷は{restock_count}点、新商品は{new_count}点です。"}

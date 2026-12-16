@@ -14,6 +14,10 @@ for section in script.get("sections", []):
     for item in section.get("items", []):
         local_images = []
         for image in item.get("images", []):
+            # noimage.jpeg is a repository asset, not an S3 product image.
+            if image == "noimage.jpeg" and (Path("assets") / image).exists():
+                local_images.append(image)
+                continue
             if image.startswith("s3://"):
                 source = image
                 local = asset_dir / Path(image.split("/", 3)[-1]).name
