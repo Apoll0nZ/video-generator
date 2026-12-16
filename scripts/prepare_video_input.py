@@ -13,6 +13,7 @@ def main():
     video_type = os.environ.get("VIDEO_TYPE", "weekly")
     if video_type not in {"weekly", "monthly"} or not start or not end:
         raise SystemExit("video_type, period_start and period_end are required")
+    price_condition = "AND p.list_price > 0"
     # This job deliberately does not accept product rows from dispatch.
     try:
         import psycopg
@@ -28,6 +29,7 @@ def main():
             LEFT JOIN product_page_urls ppu ON ppu.product_id=p.product_id AND ppu.active=true
             LEFT JOIN assets a ON a.product_id=p.product_id AND a.asset_type='product_image' AND a.active=true AND a.s3_key IS NOT NULL
             WHERE r.status='scheduled'
+              {price_condition}
               AND ((%s = 'monthly' AND r.scheduled_month = date_trunc('month', %s::date)::date)
                 OR (%s = 'weekly' AND r.release_date BETWEEN %s AND %s))
             ORDER BY COALESCE(r.release_date, r.scheduled_month), r.kind, p.name, a.asset_id
@@ -47,7 +49,8 @@ def main():
         item = items_by_id.get(product_id)
         if item is None:
             reading = reading_for(name, kana or name, dictionary)
-            item = {"product_id": product_id, "name": name, "reading": reading, "reading_source": "base_dictionary" if name in dictionary else ("database" if kana else "fallback"), "grade": grade, "price": price or 0, "narration": narration(name, price or 0, body, dictionary), "caption": name, "images": [], "url": url, "description": ({"text": body, "reading": speech_text(body, dictionary)} if body else None)}
+            display_price = price if price and price > 0 else None
+            item = {"product_id": product_id, "name": name, "reading": reading, "reading_source": "base_dictionary" if name in dictionary else ("database" if kana else "fallback"), "grade": grade, "price": display_price, "narration": narration(name, display_price, body, dictionary), "caption": name, "images": [], "url": url, "description": ({"text": body, "reading": speech_text(body, dictionary)} if body else None)}
             items_by_id[product_id] = item
             section["items"].append(item)
         if image_key and image_key not in item["images"]:

@@ -83,5 +83,6 @@ def reading_for(name, database_reading, dictionary):
 
 
 def narration(name, price, description, dictionary):
-    text = f"{speech_text(name, dictionary)}、価格は{price:,}円です。"
+    price_text = f"価格は{price:,}円です。" if price is not None else "価格は不明です。"
+    text = f"{speech_text(name, dictionary)}、{price_text}"
     return text + (f" {speech_text(description, dictionary)}" if description else "")

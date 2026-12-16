@@ -182,8 +182,10 @@ def render_scene(scene, assets, audio, output, text_dir):
     label = add_text_lines(filters, "pricepanel", text_dir, f"{scene['id']}-work",
                            work_lines, 1015, 195, 34, borderw=4, box=False, line_gap=4,
                            fontcolor="white", bordercolor="black")
+    price = scene.get("price")
+    price_text = f"価格: {price:,}円" if price is not None else "価格不明"
     label = add_text_lines(filters, label, text_dir, f"{scene['id']}-price",
-                           [f"価格: {scene['price']:,}円"], 1015, 375, 64, borderw=5, box=False,
+                           [price_text], 1015, 375, 64, borderw=5, box=False,
                            fontcolor="0xFF3028", bordercolor="white")
     label = add_text_lines(filters, label, text_dir, f"{scene['id']}-date",
                            [f"発売日: {scene.get('release_date', '')}"], 1015, 525, 46, borderw=4, box=False,

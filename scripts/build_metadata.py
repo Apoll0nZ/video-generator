@@ -17,7 +17,13 @@ def main():
     args = parser.parse_args()
     script = json.loads(Path(args.script).read_text(encoding="utf-8"))
     report = json.loads(Path(args.description_report).read_text(encoding="utf-8"))
-    title = report.get("title") or f"【ガンプラ】{script['period_start']}〜{script['period_end']}の新商品・再販まとめ"
+    if report.get("title"):
+        title = report["title"]
+    elif script.get("video_type") == "monthly":
+        start = script["period_start"]
+        title = f"【ガンプラ】{start[:4]}年{int(start[5:7])}月販売情報"
+    else:
+        title = f"【ガンプラ】{script['period_start']}〜{script['period_end']}の新商品・再販まとめ"
     Path(args.title).write_text(title, encoding="utf-8")
     kinds = {section.get("kind") for section in script.get("sections", [])}
     tags = ["ガンプラ", "ガンプラ再販", "ガンプラ新作", "gunpla"]

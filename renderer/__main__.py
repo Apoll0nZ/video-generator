@@ -39,20 +39,25 @@ def load_script(path: Path) -> dict:
         items = section.get("items")
         if not isinstance(items, list):
             fail("section.items must be an array")
+        valid_items = []
         for item in items:
             name = item.get("name")
             if not name or name in seen:
                 fail(f"missing or duplicated product name: {name!r}")
+            price = item.get("price")
+            valid_price = isinstance(price, (int, float)) and not isinstance(price, bool) and price > 0
+            if not valid_price:
+                continue
             seen.add(name)
             item_count += 1
-            if not isinstance(item.get("price"), (int, float)) or item["price"] <= 0:
-                fail(f"invalid price for {name}")
             images = item.get("images", [])
             if not isinstance(images, list):
                 fail(f"images must be an array for {name}")
             description = item.get("description")
             if description is not None and not isinstance(description, dict):
                 fail(f"description must be null or an object for {name}")
+            valid_items.append(item)
+        section["items"] = valid_items
     if item_count == 0:
         fail("no products found")
     return data
@@ -88,7 +93,7 @@ def build_plan(script: dict, assets: Path, audio_dir: Path) -> dict:
         "duration": duration_seconds(intro_audio), "background": ASSET_NAMES["intro"],
         "title": intro.get("title") or (
             "今週のガンプラ販売情報" if script.get("video_type", "weekly") == "weekly"
-            else f"{int(str(script.get('period_start', '')).split('-')[1])}月のガンプラ販売情報"
+            else f"{str(script.get('period_start', '')).split('-')[0]}年{int(str(script.get('period_start', '')).split('-')[1])}月販売情報"
         ),
         "period": f"{script.get('period_start', '')}〜{script.get('period_end', '')}",
     })
@@ -109,7 +114,7 @@ def build_plan(script: dict, assets: Path, audio_dir: Path) -> dict:
                     round(duration_seconds(item_audio) / len(images), 3)
                     if images and duration_seconds(item_audio) else None
                 ),
-                "name": item["name"], "price": item["price"],
+                "name": item["name"], "price": item.get("price"),
                 "work_title": item.get("work_title"),
                 "release_date": section.get("date"),
                 "description": (item.get("description") or {}).get("text"),
