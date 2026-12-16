@@ -20,7 +20,7 @@ def main():
     except ImportError as exc:
         raise SystemExit("psycopg is required to read Neon") from exc
     with psycopg.connect(os.environ["DATABASE_URL"]) as conn, conn.cursor() as cur:
-        cur.execute("""
+        cur.execute(f"""
             SELECT p.product_id, p.name, p.name_kana, p.grade, r.scheduled_month, r.release_date, r.kind, p.list_price,
                    COALESCE(d.body, ''), COALESCE(al.url, ppu.url, ''), a.s3_key
             FROM releases r JOIN products p ON p.product_id=r.product_id
