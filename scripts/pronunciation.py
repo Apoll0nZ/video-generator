@@ -39,6 +39,7 @@ def speech_text(value, dictionary):
     for denominator, pronunciation in sorted(SCALE_READINGS.items(), key=lambda item: len(item[0]), reverse=True):
         text = re.sub(rf"(?<![A-Za-z0-9])1\s*/\s*{denominator}(?![A-Za-z0-9])", pronunciation, text)
     for old, new in {
+        "イチブンノイチヨンジュウヨン": "ひゃくよんじゅうよんぶんのいち",
         "イチブンノジュウニ": "じゅうにぶんのいち", "イチブンノニジュウヨン": "にじゅうよんぶんのいち",
         "イチブンノサンジュウゴ": "さんじゅうごぶんのいち", "イチブンノヨンジュウハチ": "よんじゅうはちぶんのいち",
         "イチブンノロクジュウ": "ろくじゅうぶんのいち", "イチブンノナナジュウニ": "ななじゅうにぶんのいち",
