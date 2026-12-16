@@ -34,6 +34,14 @@ def period_label(start, end):
     return f"{dt.date.fromisoformat(start).month}/{dt.date.fromisoformat(start).day}〜{dt.date.fromisoformat(end).month}/{dt.date.fromisoformat(end).day}"
 
 
+def checked_at_label(value):
+    try:
+        parsed = dt.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return f"{parsed.year}年{parsed.month}月{parsed.day}日"
+    except ValueError:
+        return str(value).split("T", 1)[0]
+
+
 def timecode(seconds):
     seconds = max(0, int(seconds))
     return f"{seconds // 60}:{seconds % 60:02d}"
@@ -125,7 +133,7 @@ def build(script, products, config, client, checked_at, *, stock_check_configure
     if not products_text:
         products_text = "掲載可能な商品はありません。最新の一覧はブログをご確認ください。"
         report["warnings"].append("no_products_included")
-    values = {"advertisement": config["advertisement"], "associate_disclosure": config.get("associate_disclosure", ""), "fixed_links": fixed_links, "toc": toc_for(script, Path(os.environ.get("AUDIO_DIR", "data/audio"))), "products": products_text, "checked_at": checked_at, "x_url": config.get("x_url", ""), "blog_url": config.get("blog_url", ""), "credits": config.get("credits", ""), "hashtags": " ".join(config.get("hashtags", []))}
+    values = {"advertisement": config["advertisement"], "associate_disclosure": config.get("associate_disclosure", ""), "fixed_links": fixed_links, "toc": toc_for(script, Path(os.environ.get("AUDIO_DIR", "data/audio"))), "products": products_text, "checked_at": checked_at_label(checked_at), "x_url": "", "blog_url": "", "credits": config.get("credits", ""), "hashtags": " ".join(config.get("hashtags", []))}
     template = Path(os.environ.get("DESCRIPTION_TEMPLATE", "templates/description.txt")).read_text(encoding="utf-8")
     fixed = template
     for key, value in values.items():

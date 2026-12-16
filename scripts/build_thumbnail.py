@@ -142,8 +142,8 @@ def cutout(item: dict, root: Path, cache_dir: Path, config: dict, failures: list
     return rgba, "rembg"
 
 
-def draw_text(draw, xy, text, font, anchor="mm"):
-    draw.text(xy, text, font=font, anchor=anchor, fill="white", stroke_width=7, stroke_fill="black")
+def draw_text(draw, xy, text, font, anchor="mm", fill="white"):
+    draw.text(xy, text, font=font, anchor=anchor, fill=fill, stroke_width=7, stroke_fill="black")
 
 
 def make_thumbnail(script: dict, config: dict, root: Path, output: Path, report_path: Path, cache_dir: Path):
@@ -156,10 +156,12 @@ def make_thumbnail(script: dict, config: dict, root: Path, output: Path, report_
     start = dt.date.fromisoformat(script["period_start"])
     end = dt.date.fromisoformat(script["period_end"])
     if script.get("video_type", "weekly") == "monthly":
-        upper = f"月刊ガンプラ情報 {start.year}年{start.month}月"
+        upper = "月刊ガンプラ情報"
+        date_text = f"{start.year}年{start.month}月"
         lower = f"新商品・再販品（{start.month}月{start.day}日更新）"
     else:
-        upper = f"週刊ガンプラ情報 {start.month}月{start.day}日〜{end.month}月{end.day}日"
+        upper = "週刊ガンプラ情報"
+        date_text = f"{start.month}月{start.day}日〜{end.month}月{end.day}日"
         lower = "新商品・再販品まとめ"
     failures = []
     selected = None
@@ -176,13 +178,13 @@ def make_thumbnail(script: dict, config: dict, root: Path, output: Path, report_
         cropped = selected_image.crop(bbox)
         # The subject may overlap the upper/lower captions; prioritize a
         # large, recognizable product image over the previous safe margins.
-        max_w, max_h = 1120, 620
+        max_w, max_h = 1120, 600
         scale = min(max_w / cropped.width, max_h / cropped.height, 1.0)
         size = (max(1, int(cropped.width * scale)), max(1, int(cropped.height * scale)))
         subject = cropped.resize(size, Image.Resampling.LANCZOS)
         # Keep the head/body below the upper caption. The feet may reach the
         # lower caption area by design.
-        x, y = (WIDTH - size[0]) // 2, 100 + (max_h - size[1]) // 2
+        x, y = (WIDTH - size[0]) // 2, 150 + (max_h - size[1]) // 2
         shadow = Image.new("RGBA", subject.size, (0, 0, 0, 0))
         shadow.putalpha(subject.getchannel("A").filter(ImageFilter.GaussianBlur(12)))
         shadow_color = Image.new("RGBA", subject.size, (0, 0, 0, 110))
@@ -193,8 +195,9 @@ def make_thumbnail(script: dict, config: dict, root: Path, output: Path, report_
         failures.append({"reason": "all_candidates_failed"})
     # Captions are rendered last so they remain in front of the subject.
     draw = ImageDraw.Draw(background)
-    draw_text(draw, (WIDTH // 2, 48), upper, fit_font(draw, upper, font, 1120, 58))
-    draw_text(draw, (WIDTH // 2, HEIGHT - 42), lower, fit_font(draw, lower, font, 1120, 62))
+    draw_text(draw, (WIDTH // 2, 42), upper, fit_font(draw, upper, font, 1120, 78), fill="white")
+    draw_text(draw, (WIDTH // 2, 112), date_text, fit_font(draw, date_text, font, 1120, 82), fill="#FFE000")
+    draw_text(draw, (WIDTH // 2, HEIGHT - 42), lower, fit_font(draw, lower, font, 1120, 78), fill="#FFDF00")
     output.parent.mkdir(parents=True, exist_ok=True)
     quality = 92
     while quality >= 45:
