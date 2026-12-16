@@ -61,7 +61,8 @@ def candidates(script: dict, pinned: Any) -> list[dict]:
 
 def font_path(config: dict) -> Path:
     configured = Path(str(config.get("font") or ""))
-    options = [configured, Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Black.ttc"), Path("/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc"), Path("/System/Library/Fonts/ヒラギノ角ゴシック W8.ttc")]
+    bundled = Path(__file__).resolve().parents[1] / "fonts" / "keifont.ttf"
+    options = [configured, Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Black.ttc"), Path("/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc"), Path("/System/Library/Fonts/ヒラギノ角ゴシック W8.ttc"), bundled]
     for path in options:
         if path.exists():
             return path
