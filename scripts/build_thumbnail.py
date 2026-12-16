@@ -300,11 +300,16 @@ def make_thumbnail(script: dict, config: dict, root: Path, output: Path, report_
     background = Image.alpha_composite(background.convert("RGBA"), overlay).convert("RGB")
     # Captions are rendered last so they remain in front of the subject.
     draw = ImageDraw.Draw(background)
-    caption_x = int(WIDTH * 0.85)
-    caption_width = int(WIDTH * 0.28)
-    draw_text(draw, (caption_x, 185), upper, fit_font(draw, upper, font, caption_width, 62), fill="white")
-    draw_text(draw, (caption_x, 355), date_text, fit_font(draw, date_text, font, caption_width, 64), fill="#FFE000")
-    draw_text(draw, (caption_x, 535), lower, fit_font(draw, lower, font, caption_width, 54), fill="#FFDF00")
+    # Captions intentionally extend into the product area.  The previous
+    # 30%-wide column forced Japanese text to become too small; the wider
+    # 42% box gives roughly 1.5x the previous readable size while keeping
+    # the right edge inside the thumbnail.
+    caption_scale = float(config.get("caption_scale", 1.5))
+    caption_width = int(WIDTH * min(0.48, 0.28 * caption_scale))
+    caption_x = WIDTH - caption_width // 2
+    draw_text(draw, (caption_x, 185), upper, fit_font(draw, upper, font, caption_width, int(62 * caption_scale)), fill="white")
+    draw_text(draw, (caption_x, 355), date_text, fit_font(draw, date_text, font, caption_width, int(64 * caption_scale)), fill="#FFE000")
+    draw_text(draw, (caption_x, 535), lower, fit_font(draw, lower, font, caption_width, int(54 * caption_scale)), fill="#FFDF00")
     output.parent.mkdir(parents=True, exist_ok=True)
     quality = 92
     while quality >= 45:
