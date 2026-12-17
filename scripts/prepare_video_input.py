@@ -9,7 +9,7 @@ from pronunciation import load_dictionary, reading_for, narration, speech_text
 
 
 NON_GUNPLA_RE = re.compile(
-    r"ポケモン|プラコロ|プラノサウルス|ケロロ|NARUTO|ナルト|うずまき|"
+    r"ポケモン|プラコロ|プラノサウルス|ケロロ|仮面ライダー|KAMEN RIDER|NARUTO|ナルト|うずまき|"
     r"遊戯王|エクゾディア|EXODIA|オシリス|オベリスク|ラーの翼神竜",
     re.IGNORECASE,
 )
