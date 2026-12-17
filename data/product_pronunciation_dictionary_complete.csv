@@ -3156,7 +3156,7 @@ No.145,No.145,model_code,,0.25,英字・型番列を資料から抽出。公式�
 No.146,No.146,model_code,,0.25,英字・型番列を資料から抽出。公式読みを確認できていないため原表記を保持し、読み上げ辞書では要確認。
 No.147,No.147,model_code,,0.25,英字・型番列を資料から抽出。公式読みを確認できていないため原表記を保持し、読み上げ辞書では要確認。
 RE/100,アールイーヒャク,model_code,https://manual.bandai-hobby.net/,0.90,BANDAI公式の商品・シリーズ表記を参照した読み。
-SpecII,SpecII,series,,0.25,英字・型番列を資料から抽出。公式読みを確認できていないため原表記を保持し、読み上げ辞書では要確認。
+SpecII,スペックツー,series,,0.90,商品名での公式表記 SpecII を「スペックツー」と読む。
 SYSTEM,SYSTEM,series,,0.25,英字・型番列を資料から抽出。公式読みを確認できていないため原表記を保持し、読み上げ辞書では要確認。
 VE-40A,ブイイーよんじゅうエー,model_code,https://manual.bandai-hobby.net/,0.90,BANDAI公式の商品・シリーズ表記を参照した読み。
 Ver.Ka,バージョンカトキ,model_code,https://manual.bandai-hobby.net/,0.90,BANDAI公式の商品・シリーズ表記を参照した読み。
