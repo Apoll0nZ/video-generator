@@ -77,11 +77,24 @@ def main() -> None:
                             INSERT INTO assets(asset_type, source_url, s3_key, fetched_at,
                                                mime_type, sha256, product_id)
                             VALUES ('product_image', %s, %s, now(), %s, %s, %s)
+                            ON CONFLICT (s3_key) DO UPDATE SET
+                              source_url=EXCLUDED.source_url,
+                              fetched_at=EXCLUDED.fetched_at,
+                              mime_type=EXCLUDED.mime_type,
+                              sha256=EXCLUDED.sha256,
+                              product_id=EXCLUDED.product_id,
+                              active=true
                         """, (image_url, key, mime, digest, product_id))
                     conn.commit()
                 done += 1
                 print({"product_id": product_id, "name": name, "s3_key": key})
             except Exception as exc:
+                # A failed INSERT/COMMIT aborts the current PostgreSQL
+                # transaction. Roll it back before processing the next image;
+                # otherwise every remaining row fails with "current
+                # transaction is aborted".
+                if not args.dry_run:
+                    conn.rollback()
                 failed += 1
                 print({"product_id": product_id, "name": name, "error": str(exc)})
     finally:
