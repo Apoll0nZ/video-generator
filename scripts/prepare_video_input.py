@@ -35,7 +35,16 @@ def main():
             LEFT JOIN product_descriptions d ON d.product_id=p.product_id
             LEFT JOIN affiliate_links al ON al.product_id=p.product_id AND al.service='rakuten'
             LEFT JOIN product_page_urls ppu ON ppu.product_id=p.product_id AND ppu.active=true
-            LEFT JOIN assets a ON a.product_id=p.product_id AND a.asset_type='product_image' AND a.active=true AND a.s3_key IS NOT NULL
+            LEFT JOIN LATERAL (
+              SELECT a.s3_key, a.asset_id
+              FROM assets a
+              WHERE a.product_id=p.product_id
+                AND a.asset_type='product_image'
+                AND a.active=true
+                AND a.s3_key IS NOT NULL
+              ORDER BY a.asset_id
+              LIMIT 3
+            ) a ON true
             WHERE r.status='scheduled'
               {price_condition}
               AND p.video_eligible = true

@@ -29,17 +29,26 @@ def main() -> None:
     try:
         with conn.cursor() as cur:
             cur.execute("""
-                SELECT c.product_id, c.image_url, p.name
-                FROM product_catalog_sources c
-                JOIN products p ON p.product_id=c.product_id
-                WHERE c.source='bandai_spirits_gunpla' AND c.active
-                  AND c.image_url IS NOT NULL
-                  AND NOT EXISTS (
-                    SELECT 1 FROM assets a
-                    WHERE a.product_id=c.product_id AND a.asset_type='product_image'
-                      AND a.active AND a.source_url=c.image_url
-                  )
-                ORDER BY c.product_id
+                WITH candidates AS (
+                  SELECT c.product_id, c.image_url, p.name,
+                         row_number() OVER (
+                           PARTITION BY c.product_id ORDER BY c.source_key
+                         ) AS image_number
+                  FROM product_catalog_sources c
+                  JOIN products p ON p.product_id=c.product_id
+                  WHERE c.source='bandai_spirits_gunpla' AND c.active
+                    AND c.image_url IS NOT NULL
+                    AND NOT EXISTS (
+                      SELECT 1 FROM assets a
+                      WHERE a.product_id=c.product_id
+                        AND a.asset_type='product_image'
+                        AND a.active AND a.source_url=c.image_url
+                    )
+                )
+                SELECT product_id, image_url, name
+                FROM candidates
+                WHERE image_number <= 3
+                ORDER BY product_id, image_number
                 LIMIT %s
             """, (args.limit,))
             rows = cur.fetchall()
