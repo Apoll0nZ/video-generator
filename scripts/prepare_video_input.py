@@ -2,9 +2,17 @@
 import datetime as dt
 import json
 import os
+import re
 from pathlib import Path
 
 from pronunciation import load_dictionary, reading_for, narration, speech_text
+
+
+NON_GUNPLA_RE = re.compile(
+    r"ポケモン|プラコロ|プラノサウルス|ケロロ|NARUTO|ナルト|うずまき|"
+    r"遊戯王|エクゾディア|EXODIA|オシリス|オベリスク|ラーの翼神竜",
+    re.IGNORECASE,
+)
 
 
 def main():
@@ -39,6 +47,8 @@ def main():
     sections = {}
     items_by_id = {}
     for product_id, name, kana, grade, scheduled_month, date, kind, price, body, url, image_key in rows:
+        if NON_GUNPLA_RE.search(name or ""):
+            continue
         display_kind = "再販" if kind == "restock" else "新商品"
         if video_type == "monthly":
             key = (display_kind,)
