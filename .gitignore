@@ -17,6 +17,7 @@ data/*
 venv/
 __pycache__/
 *.py[cod]
+*.zip
 
 # OS files
 .DS_Store
