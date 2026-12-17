@@ -38,6 +38,7 @@ def main():
             LEFT JOIN assets a ON a.product_id=p.product_id AND a.asset_type='product_image' AND a.active=true AND a.s3_key IS NOT NULL
             WHERE r.status='scheduled'
               {price_condition}
+              AND p.video_eligible = true
               AND ((%s = 'monthly' AND r.scheduled_month = date_trunc('month', %s::date)::date)
                 OR (%s = 'weekly' AND r.release_date BETWEEN %s AND %s))
             ORDER BY COALESCE(r.release_date, r.scheduled_month), r.kind, p.name, a.asset_id
