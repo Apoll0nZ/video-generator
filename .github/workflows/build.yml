@@ -107,7 +107,7 @@ jobs:
         run: python scripts/build_description.py --input data/script.json --output out/description.txt --report out/description_report.json --dry-run
       - name: Build thumbnail
         env:
-          THUMBNAIL_AI: 'true'
+          THUMBNAIL_AI: 'false'
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL || 'gemini-nano-banana-3' }}
         run: python scripts/build_thumbnail.py --input data/script.json --output out/thumbnail.jpg --report out/thumbnail_report.json --dry-run
