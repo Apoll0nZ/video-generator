@@ -19,5 +19,10 @@ __pycache__/
 *.py[cod]
 *.zip
 
+# Local catalog backfill tools
+scripts/import_bandai_catalog.py
+scripts/sync_catalog_images.py
+scripts/sync_catalog_descriptions.py
+
 # OS files
 .DS_Store
