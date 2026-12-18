@@ -1,4 +1,3 @@
-{{ advertisement }}
 {{ associate_disclosure }}
 
 {{ fixed_links }}

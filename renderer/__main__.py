@@ -126,7 +126,7 @@ def build_plan(script: dict, assets: Path, audio_dir: Path) -> dict:
         "id": "outro", "type": "outro", "audio": str(outro_audio),
         "duration": duration_seconds(outro_audio), "background": ASSET_NAMES["ending"],
     })
-    return {"schema_version": 1, "bgm": ASSET_NAMES["bgm"], "bgm_volume": 0.07,
+    return {"schema_version": 1, "bgm": ASSET_NAMES["bgm"], "bgm_volume": 0.14,
             "assets_dir": str(assets), "scenes": scenes}
 
 

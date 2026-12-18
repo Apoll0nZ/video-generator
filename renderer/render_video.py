@@ -11,6 +11,8 @@ from pathlib import Path
 
 DEFAULT_FONT = Path(__file__).resolve().parents[1] / "fonts" / "keifont.ttf"
 FONT = os.environ.get("FONT_FILE", str(DEFAULT_FONT))
+NARRATION_VOLUME = 2.0
+BGM_VOLUME = 0.14
 
 
 def clean_display_text(value):
@@ -112,7 +114,8 @@ def render_scene(scene, assets, audio, output, text_dir):
         run(["ffmpeg", "-y", "-stream_loop", "-1", "-i", str(source), "-i", str(audio),
              "-t", str(duration), "-vf", vf,
              "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-pix_fmt", "yuv420p",
-             "-r", "30", "-fps_mode", "cfr", "-c:a", "aac", "-af", "aresample=async=1:first_pts=0",
+             "-r", "30", "-fps_mode", "cfr", "-c:a", "aac", "-af",
+             f"volume={NARRATION_VOLUME},aresample=async=1:first_pts=0",
              "-shortest", "-avoid_negative_ts", "make_zero", str(output)])
         return duration
 
@@ -131,13 +134,13 @@ def render_scene(scene, assets, audio, output, text_dir):
                                    replace_whitespace=False)[:2]
         work_lines[0] = "作品: " + work_lines[0]
     info_lines = []
-    description_fontsize = 28
+    description_fontsize = 32
     if scene.get("description"):
         description_lines = wrap_japanese_caption(scene["description"], width=26)
         if len(description_lines) > 4:
-            description_fontsize = 24
+            description_fontsize = 28
         if len(description_lines) > 7:
-            description_fontsize = 20
+            description_fontsize = 24
         description_lines = description_lines[:10]
         if len(wrap_japanese_caption(scene["description"], width=26)) > 10:
             description_lines[-1] = description_lines[-1].rstrip("。") + "…"
@@ -237,7 +240,7 @@ def render(plan_path: Path, output: Path):
         bgm = assets / "bgm.mp3"
         run(["ffmpeg", "-y", "-i", str(silent), "-stream_loop", "-1", "-i", str(bgm),
              "-filter_complex", "[0:a]aresample=async=1:first_pts=0[narr];"
-             "[1:a]volume=0.07,aresample=async=1:first_pts=0[music];"
+             f"[1:a]volume={BGM_VOLUME},aresample=async=1:first_pts=0[music];"
              "[narr][music]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[a]",
              "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac",
              "-avoid_negative_ts", "make_zero", "-shortest", str(output)])
