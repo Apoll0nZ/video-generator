@@ -22,9 +22,18 @@ for section in script.get("sections", []):
                 source = image
                 local = asset_dir / Path(image.split("/", 3)[-1]).name
             else:
-                key = f"{prefix.rstrip('/')}/{image.lstrip('/')}" if prefix else image
+                image_key = image.lstrip("/")
+                # Neon stores the complete S3 key in assets.s3_key. Do not
+                # prepend PRODUCT_IMAGE_PREFIX again (which would produce
+                # e.g. gundam/product-images/gundam/product-images/...).
+                if image_key.startswith("gundam/") or (
+                    prefix and image_key.startswith(prefix.rstrip("/") + "/")
+                ):
+                    key = image_key
+                else:
+                    key = f"{prefix.rstrip('/')}/{image_key}" if prefix else image_key
                 source = f"s3://{bucket}/{key}"
-                local = asset_dir / Path(image).name
+                local = asset_dir / Path(image_key).name
             subprocess.run(["aws", "s3", "cp", source, str(local), "--only-show-errors"], check=True)
             local_images.append(str(local.relative_to("assets")))
         item["images"] = local_images
